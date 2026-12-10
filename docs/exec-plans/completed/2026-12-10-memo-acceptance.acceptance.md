@@ -1,0 +1,277 @@
+# 受け入れ確認の記録: 2026-12-10-memo-acceptance
+
+この記録は、同じ名前の計画（`2026-12-10-memo-acceptance.md`）の基準 V1〜V6 を、受け入れ確認の担当（`app-evaluator`）が確かめた結果を残す。書式は `docs/PLANS.md` の「受け入れ確認の記録」に従う。確かめるたびに、末尾に `## 実行 <番号>` の節を足し、前の実行の記述は書き換えない。まだ実行していない（実行の節は無い）。
+
+## 実行 1
+
+- 日時: 2026-12-10 16:18〜16:46（日本時間）
+- 確かめた者: app-evaluator
+- 元のコミット: 70e459cf0730f77031f98b520733cbee71ebef36
+- 分岐元: 18675623e4210b0a31d652ee54f2ba0a3e1afa51
+- 確かめた対象:
+  - （分岐元から作業ツリーまでの全ファイル 170 件。この記録そのものは除く。確かめる前と確かめ終えた後に同じ手順で取り、170 件の値と状態がすべて一致した）
+  - `.active_record_doctor.rb` 507e4dab919e2eaccb319bc19133477edcf282c8 変更なし
+  - `.claude/settings.json` a2faa89c62759aacd4f6fc448265953065466da0 変更なし
+  - `.claude/skills/memo-checks/SKILL.md` d549705fdd73a2eff54b821f416a1a0f83015424 変更なし
+  - `.claude/skills/run-memo-app/SKILL.md` 57326bf92c69d68d6d4c780c08559fa9895c69a6 変更なし
+  - `.dockerignore` 111f70e0069abb804a185dadf641eeb17650070a 変更なし
+  - `.gitattributes` 17c2f20f5fd524fae2139d414963dfeaba8547f4 変更なし
+  - `.gitignore` 1e4a1c7cb2dfe740356070f7863ed5b3483fe6b2 変更なし
+  - `.rubocop.yml` c35465e51b35609bfdbe76df509f71c026d97b4a 変更なし
+  - `.ruby-version` 618659f09f5fb6ff30e09c0dc6d84672aaa4521b 変更なし
+  - `AGENTS.md` 6f01cd37b2aba327330fbf09c569fc45e929c645 変更なし
+  - `ARCHITECTURE.md` 7979a14a53cce73a1cc0bab49f2da1b4c990cdb7 変更なし
+  - `CLAUDE.md` 43c994c2d3617f947bcb5adf1933e21dabe46bb5 変更なし
+  - `Dockerfile` 6e530dfbebb0de1176d8db3fc2e98aaa7a2a49a4 変更なし
+  - `Gemfile` c26cc74601e12691e7599b0a5a6e0185dc2115cb 変更なし
+  - `Gemfile.lock` d786c537452cf4479bcc4e58e77bf2107b3e4da8 変更なし
+  - `README.md` 972915f2e22b9935514d9921cccdec40e5de4a41 変更なし
+  - `Rakefile` 9a5ea7383aa83eec12490380a7391d1bb93eeb96 変更なし
+  - `app/assets/images/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `app/assets/stylesheets/application.css` fe93333c0f6b9903e09b795bae7f6ab56b71c0ca 変更なし
+  - `app/assets/stylesheets/memos.css` 7b579d3fe34c9bb1352643483c3128d119fa07a4 変更なし
+  - `app/controllers/application_controller.rb` 0d95db22b4ff5daa8f7b670c5cbcab6848275811 変更なし
+  - `app/controllers/concerns/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `app/controllers/memos_controller.rb` 528ba6f9783ae42d97b5985eed2e0485ec002cbd 変更なし
+  - `app/helpers/application_helper.rb` de6be7945c6a59798eb0ace177df38b05e98c2f0 変更なし
+  - `app/jobs/application_job.rb` d394c3d106230849e4ff6f4020d41b3e62589061 変更なし
+  - `app/mailers/application_mailer.rb` 3c34c8148f105d699e8ec9b769531192f8637d9a 変更なし
+  - `app/models/application_record.rb` b63caeb8a5c4a21feec3ea870c4e4a52b89a8fa5 変更なし
+  - `app/models/concerns/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `app/models/memo.rb` 0d8b34228e7a109aeb385875632be177766ffae7 変更なし
+  - `app/views/layouts/application.html.erb` c83e73fc02f3e738cd981e50db2fc7ed86347739 変更なし
+  - `app/views/layouts/mailer.html.erb` 3aac9002edca73300507bcd9f9589ffb36ba1faf 変更なし
+  - `app/views/layouts/mailer.text.erb` 37f0bddbd746bc24923ce9a8eb0dae1ca3076284 変更なし
+  - `app/views/memos/_detail.html.erb` 77b34a3478860cadfd0f2b44781deacf217087eb 変更なし
+  - `app/views/memos/_form.html.erb` fc4679ced5fb1f8a3ebd7f69cfde27e72935bd30 変更なし
+  - `app/views/memos/delete_confirmation.html.erb` 357eeb0ba760ff753e403c5c903a912081aaf48d 変更なし
+  - `app/views/memos/edit.html.erb` 224b54797b9b19b36afd922760c412ba4ab071c7 変更なし
+  - `app/views/memos/index.html.erb` 7700080a320adca9189d2a95b9d55596b8d98ecd 変更なし
+  - `app/views/memos/new.html.erb` 09e2937f4c0e6a266bbba332a6255e89596bd83c 変更なし
+  - `app/views/memos/not_found.html.erb` 987ba8351be1b7da8242e7b637aeac1f7c366fce 変更なし
+  - `app/views/memos/show.html.erb` aece0a11876caff6c72de8b58b21900e48de9e9b 変更なし
+  - `app/views/pwa/manifest.json.erb` 6531f0a6c761e2ef3b190250429610d0c84fa8f3 変更なし
+  - `app/views/pwa/service-worker.js` b3a13fb7bbbf2b8a4666ea12446a7903243713a2 変更なし
+  - `bin/brakeman` ace1c9ba08ad76f113b8cb284494a1d65cc3749e 変更なし
+  - `bin/bundler-audit` e2ef22690c693cb790ebe945289aa09a7d0d5b11 変更なし
+  - `bin/ci` 4137ad5bb07d239eec05fbfd9b7b6305d4c5429f 変更なし
+  - `bin/dev` 5f91c20545355b344e2ad312e03ad419ef331184 変更なし
+  - `bin/memo-docker` 40eb56399030cb552ce0aed0558333bb82e06f7f 変更なし
+  - `bin/memo-entrypoint` 9426df59c0b72f37deefb204506170fb3a3124d9 変更なし
+  - `bin/rails` efc0377492f7e0ec9f6cedf7b5e1f6119bbbd24e 変更なし
+  - `bin/rake` 4fbf10b960ef780b748861e6a616a4d88b00b50a 変更なし
+  - `bin/rubocop` 5a20504716c31e8314709231e0268848c5b5f76b 変更なし
+  - `bin/setup` 81be011e8722bfbf8cf7197922e5f3f94eef77ff 変更なし
+  - `bin/thrust` 36bde2d832f6c5c1545ec6eacb82cbb79f4473b6 変更なし
+  - `bin/verify-database.rb` f4286a9009a21cd178a80f6b943fd3c112c34176 変更なし
+  - `compose.development.yaml` 8b9b259424eb334199fb1b62e7d4b69a7f71a4ad 変更なし
+  - `compose.yaml` 5ca27f8fbea668ff1fa450afc5b7d20781733ed6 変更なし
+  - `config.ru` 4a3c09a6889a97a54af8cbcc1a47e03e58cce376 変更なし
+  - `config/application.rb` ac41121aa7c7577a816709f48b5c2860179f704f 変更なし
+  - `config/boot.rb` 988a5ddc460f03c2cafb3b91d98f0cc930ebc8ed 変更なし
+  - `config/bundler-audit.yml` b731afd49d6660e6d4bcc5b3a171a624f6441948 変更なし
+  - `config/cable.yml` 4bdd8e80ef394d2232c3d17e8d243bb9cf4af5e6 変更なし
+  - `config/ci.rb` 89261fa09491e0d71847457cdb45f925291ef719 変更なし
+  - `config/database.yml` 18f21f7f10d09cba4045fd7f91b6f21a3d632859 変更なし
+  - `config/environment.rb` cac5315775258a68f5e18885605d3fb1b758319e 変更なし
+  - `config/environments/development.rb` 75243c3d0f3037c5004ecf370fb31af81bb68d3e 変更なし
+  - `config/environments/production.rb` 90824bc48a9aae5b03f87615f3fef2e70164db99 変更なし
+  - `config/environments/test.rb` c2095b11743b1dfd2b8bab2a8b9f69eef7d0b263 変更なし
+  - `config/initializers/assets.rb` 487324424ff4acf9223fe9c361a0a709e86b8f18 変更なし
+  - `config/initializers/content_security_policy.rb` d51d71397983082ba226ca5b8eb36fab78b4cc45 変更なし
+  - `config/initializers/filter_parameter_logging.rb` c0b717f7ecbb904e158e17ff5236b05211e03f81 変更なし
+  - `config/initializers/inflections.rb` 3860f659ead02224f524351d612cd92aefcd5d8b 変更なし
+  - `config/locales/en.yml` 6c349ae5e37433af7fd8c4ced3b219e710a368c3 変更なし
+  - `config/puma.rb` 1c317b410dd0032f31b119822d1a9b777741473c 変更なし
+  - `config/routes.rb` 5eb44ed38fa5520b7d6ccc63b465484dcff5d576 変更なし
+  - `config/storage.yml` 927dc537c8a6ce8e2b6b172ab5d577de6d90f1d3 変更なし
+  - `db/migrate/20261207090600_create_memos.rb` 3bb4d162431ce418351f2b2b649b2276fcbfc74d 変更なし
+  - `db/schema.rb` ae769aa0ce4bc1dbd18e188909e0e3b41c9cb48d 変更なし
+  - `db/seeds.rb` 4fbd6ed970cb439af968458dc6aec586ee0dbc76 変更なし
+  - `docs/PLANS.md` 34fb0d3f6d885cf2beca6af38846d826bf64eb6b 変更なし
+  - `docs/PRODUCT_SENSE.md` d70f078f4a850111a853d6a9695d9d32b0573273 変更なし
+  - `docs/QUALITY_SCORE.md` 95afc6997a133e6b1bba7326c944a83d95f922b1 変更なし
+  - `docs/adr/0001-check-entry-points.md` 4614fdebc9b928b12067bb977baa64744e23e88f 変更なし
+  - `docs/adr/0002-destroy-boundary.md` 3d17f2518924baf42be6686849c9dd3165d5a665 変更なし
+  - `docs/adr/0003-lock-schema-advisory-db-route.md` 8ecddf6ef5f2ac5345e68e30c205d8af09395528 変更なし
+  - `docs/adr/README.md` 324fd0b929170ca725aa064a71040c7c48871ac9 変更なし
+  - `docs/design-samples/solo-note-approved/01-list-1280.png` 27ff1086ad54028be679a48131cf00acfcb4ca7c 変更なし
+  - `docs/design-samples/solo-note-approved/01-list-390.png` 7c7346641ecd637f116b6a882e6ff4849084daea 変更なし
+  - `docs/design-samples/solo-note-approved/02-list-long-1280.png` 3054c7546558efaa17a1b77b773c2288a1167252 変更なし
+  - `docs/design-samples/solo-note-approved/02-list-long-390.png` afa6adaf5f4cc7f7952112652d394cb07070ee42 変更なし
+  - `docs/design-samples/solo-note-approved/03-list-empty-1280.png` cafc177079e7e9475a32cf3e76ab97212d4805bc 変更なし
+  - `docs/design-samples/solo-note-approved/03-list-empty-390.png` 890346348473150458d266529cba8b2b7b406360 変更なし
+  - `docs/design-samples/solo-note-approved/04-create-1280.png` ec4627431822917042401a15aceca901c9242a85 変更なし
+  - `docs/design-samples/solo-note-approved/04-create-390.png` ca8f8c045ec04e583ecbaf42a6e60bd7a72d237c 変更なし
+  - `docs/design-samples/solo-note-approved/05-create-error-1280.png` e6555e66ff14bd01c4a68723e122bed16aec06f0 変更なし
+  - `docs/design-samples/solo-note-approved/05-create-error-390.png` e837e410283365d4a136e8c86597837ff9ee6317 変更なし
+  - `docs/design-samples/solo-note-approved/06-detail-1280.png` dd99d1c5793c5a14bd05a4c86db8fe7d9de4ae53 変更なし
+  - `docs/design-samples/solo-note-approved/06-detail-390.png` 8a8defd9cf96864eced062b10c8b906b219c68e5 変更なし
+  - `docs/design-samples/solo-note-approved/07-delete-1280.png` 2d892d1f2b7a77ca97a872c4048a319ffd03aae4 変更なし
+  - `docs/design-samples/solo-note-approved/07-delete-390.png` 82547a9ef39f1a5cf67681d34e94113cedd94db8 変更なし
+  - `docs/design-samples/solo-note-approved/08-detail-missing-1280.png` 5e1a563ab839e5a4825833b32dc156bd85472517 変更なし
+  - `docs/design-samples/solo-note-approved/08-detail-missing-390.png` 244cff4af3bb47d24082e3c602b850f6e18a2a2e 変更なし
+  - `docs/design-samples/solo-note-approved/09-edit-1280.png` 9748b08ce1b4166e3c91063a22afcd9175a46c85 変更なし
+  - `docs/design-samples/solo-note-approved/09-edit-390.png` 75ed85ce423bcafb81da81fa4b7a626d3ea6a144 変更なし
+  - `docs/design-samples/solo-note-approved/10-edit-error-1280.png` 70ca7f76410ce8e94624394d7cfa6157f8e0944c 変更なし
+  - `docs/design-samples/solo-note-approved/10-edit-error-390.png` 01f9a9028e265277837bd05cf629cbc595dbdc24 変更なし
+  - `docs/design-samples/solo-note-approved/README.md` cf3f2974469f0dbd58a04812c38f73084ae7f80a 変更なし
+  - `docs/design-samples/solo-note-approved/SHA256SUMS` a4b1d56129858ba2b769a2c0f1c1ce024d9a5641 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/01-list-1280.png` dacbb7dd52e1b71cb19a3ed115d6f1f6b381aa6b 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/01-list-390.png` 0e55636c24037c320bf2644886eb2b81eb904378 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/02-list-long-1280.png` c86a48d3ab26f3ca2d800229846985afba945735 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/02-list-long-390.png` 9dbfedd0ac7621d72824c441f3505f35f7b67071 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/03-list-empty-1280.png` abae17ae412561259b838fbdbfa2def842b8f073 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/03-list-empty-390.png` 3ad356500efc2a150194361c5d2a124c840328e9 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/04-create-1280.png` 3821b754d7e3b6c0939aaed5d363b292da7c3045 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/04-create-390.png` 44ab1e7495e9861f4e0862a50af97d63316af484 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/05-create-error-1280.png` b38c49fb0831d37bf3a19099065cc344c6b85bad 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/05-create-error-390.png` 42b0f79c4485313055bb5eeae0fd5ad563bcf3d2 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/06-detail-1280.png` fc18a32ba2d38a88beff84cb4a1e72b57e3b3c89 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/06-detail-390.png` dc1a5b0fdec462c1b70c681790aed2bf61590974 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/07-delete-1280.png` f5ecc02f9be184a872783c6e657e56d48b867978 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/07-delete-390.png` 14acc43e30c2c0c8e1d33820388a23aa2a2ac931 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/08-detail-missing-1280.png` 3bfd0c658e001a23d9a6f30b5f73f7e8c9ab28de 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/08-detail-missing-390.png` b56a65a53a463ec69d0c991f1bac18d59fa71ff0 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/09-edit-1280.png` a558cd182f4ca2259d30c36c63f4440b21ec68bd 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/09-edit-390.png` 6cc763ecb16b8e2dcc71f2897c81873cb3a4085b 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/10-edit-error-1280.png` b349c5d507a062658703b6924529238ebc0f4b6e 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/10-edit-error-390.png` 82a9995e6607692b4a22849c55ad62147f1c44f1 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/README.md` 652110a34fe3d57256032abf01ba99dbcd9cfac0 変更なし
+  - `docs/design-samples/solo-note-rerendered-2026-12-10/SHA256SUMS` cce2239f5a1f74f9158e292cff488ec3c5d9396a 変更なし
+  - `docs/exec-plans/active/.gitkeep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `docs/exec-plans/active/2026-12-10-memo-acceptance.md` 66495f80e64579d4e428a78605d90088019eb991 ` M`
+  - `docs/exec-plans/completed/.gitkeep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `docs/exec-plans/tech-debt-tracker.md` 90a31084b737af0c3ae5a3266e03c20caccc1b02 変更なし
+  - `docs/harness-log.md` f76b1720c1940fb80d406270f9915da670860f64 変更なし
+  - `docs/product-specs/README.md` 02def6f17236e028a7d467491b7901e89ad355b3 変更なし
+  - `docs/product-specs/memo.md` 352df24ec5d0b6ae05290588e9d124eeb2f80536 変更なし
+  - `lib/tasks/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `log/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `public/400.html` 640de033979dbe231099793fa722deb23ed15b98 変更なし
+  - `public/404.html` d7f0f14222d100567f71034c31dec350af886cf7 変更なし
+  - `public/406-unsupported-browser.html` 43d2811e8c5aeeeb59464d201ad9e26731c74bf5 変更なし
+  - `public/422.html` f12fb4aa1752eb702ca1b8a9aa7f4d4d3b2216c9 変更なし
+  - `public/500.html` e4eb18a7599097b42e5596ad07ac2c5220569dd5 変更なし
+  - `public/icon.png` c4c9dbfbbd2f7c1421ffd5727188146213abbcef 変更なし
+  - `public/icon.svg` 04b34bf83f34441a1f7ae93a6f7f6ac0d27bef16 変更なし
+  - `public/robots.txt` c19f78ab6836efd56c42aa56457d58871d9e2782 変更なし
+  - `script/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `scripts/harness/check-docs.sh` b13359a45695cd49f30c301c161bf094f94831f1 変更なし
+  - `scripts/harness/check-docs.test.sh` ba0695f42cf13ed7993710b20f1d52d714f1cc27 変更なし
+  - `scripts/harness/checks.d/README.md` ff5cc7d51ba618c91b83d3a67004859f130f4749 変更なし
+  - `scripts/harness/drift-scan.sh` 3f60a607f56acaf5c1332b6aa1bb407397d8a71f 変更なし
+  - `scripts/harness/drift-scan.test.sh` 8725f08d10e3291eb5f3ec51cdc566e543ec6267 変更なし
+  - `scripts/harness/harness.conf` 0fc2b8c03d310584aa852c5b1a1df51b5ea92007 変更なし
+  - `scripts/harness/notify-launch.sh` a0c4a73a1c0094f58cef29ef3d282ce02305808e 変更なし
+  - `scripts/harness/notify.sh` dfafaab4e898b75091613ebd2d1f6ca208ca81c9 変更なし
+  - `scripts/harness/notify.test.sh` 46b1b6ec993bc8230d109dc7b35bd08051f12d46 変更なし
+  - `storage/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `test/controllers/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `test/fixtures/files/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `test/helpers/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `test/integration/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `test/integration/database_environment_test.rb` 7ff8f03d7ee70c68733fa3b3b83f720c78670aec 変更なし
+  - `test/integration/memos_test.rb` 0f73ab4876033d12d16dbaabd325f83a42a3216a 変更なし
+  - `test/mailers/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `test/models/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `test/models/memo_test.rb` 4906a1ec8c50c4227658d609c057351bdb3c86e0 変更なし
+  - `test/test_helper.rb` 0c22470ec14ec523287bf465a3a3b9c1939a9908 変更なし
+  - `tmp/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `tmp/pids/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+  - `vendor/.keep` e69de29bb2d1d6434b8b29ae775ad8c2e48c5391 変更なし
+- 基準 V1: 合格
+  - 前提: 起動の前に、`curl --noproxy '*' --max-time 3 http://127.0.0.1:3000/up` が接続できず（終了コード 7）、`docker --context desktop-linux ps -a`・`volume ls`・`network ls`・`image ls` に `memo-acceptance-dev`・`memo-acceptance-test` のコンテナ・ボリューム・ネットワークと `memo-acceptance-app` のイメージが無く、依頼文の状態ディレクトリ（`$HOME/.local/share/memo-app`）も無かった。作業ツリーの `HEAD` は対象のコミットと一致し、未コミットの変更は計画のファイルだけだった。
+  - 操作: 起動の手順の順に、`mkdir -p` の後、開発用（`memo-acceptance-dev`）で `init`・`build`・`prepare`・`start` を、試験用（`memo-acceptance-test`）で `init`・`build`・`prepare` を実行した。続けて、`AGENTS.md` の検査のコマンドの表のうち Docker を使う検査（`lint`・`test`・`security`・`audit`・`dbcheck`・`schemacheck`・`dockercheck`・`ci`・`freshness`）を、表の形（`bin/memo-docker test <試験用の名前> <状態ディレクトリ> <動作>`）で実行した。最後に、起動の手順の `curl` で `/up` を、`status` で稼働を確かめた。
+  - 観察した結果: すべてのコマンドが終了コード 0 で終わった。リンターの違反 0 件（対象 29 ファイル）、試験 9 件・アサーション 322 件で失敗とエラーが 0 件。`/up` は HTTP 200。`status` で Rails（app）と MySQL（db）がどちらも `Up … (healthy)` と表示された。
+  - 証拠: 出力の抜き書き。`init` 2 回: 出力なし・終了コード 0。開発用の `build`: 長い処理の部品（ジョブ名 `memo-acc-dev-build`）で包み、`rc=0`、末尾「Image memo-acceptance-app Built」。開発用の `prepare`: 「Verified development database memo_development and MySQL server UUID 25e9f9c0-f46a-11f1-8821-3e4de99a40f2.」。開発用の `start`: 長い処理の部品（`memo-acc-dev-start`）で包み、`rc=0`、末尾「Container memo-acceptance-dev-app-1 Healthy」。試験用の `build`: 「Image memo-acceptance-app Built」。試験用の `prepare`: 「Verified test database memo_test and MySQL server UUID 36f4b98c-f46a-11f1-9da7-9e6c64d86aad.」。`lint`: 「Inspecting 29 files」「29 files inspected, no offenses detected」。`test`: 「9 runs, 322 assertions, 0 failures, 0 errors, 0 skips」。`security`: Brakeman 8.1.1「Security Warnings: 0」「No warnings found」。`audit`: 「No vulnerabilities found」。`dbcheck`: 指摘の出力なし。`schemacheck`: 段 0〜6 の後に「== schemacheck: OK」。`dockercheck`: 「Check complete, no warnings found.」。`ci`: Style: Ruby、Brakeman、Gem audit、Active Record Doctor、Tests: Rails、Schema consistency の 6 段がすべて passed、末尾「Continuous Integration passed」。`freshness`: 「Security Warnings: 0」で終了コード 0。`/up`: 「200」。`status`: `memo-acceptance-dev-app-1 … Up 13 seconds (healthy) 127.0.0.1:3000->3000/tcp`、`memo-acceptance-dev-db-1 … Up 25 seconds (healthy) 3306/tcp, 33060/tcp`。
+- 基準 V5: 合格
+  - 前提: `sql 'SELECT COUNT(*) FROM memos'` が 0。リポジトリの根から `shasum -a 256 -c` を `docs/design-samples/solo-note-rerendered-2026-12-10/SHA256SUMS` と `docs/design-samples/solo-note-approved/SHA256SUMS` に実行し、どちらも 20 件すべて `OK`（終了コード 0）。画素比較の道具の SHA-256 は `f734ed00c86a89334f6e6ebf4282a15ecd65a9c27cf70bdb5628ef7e0bb8a71c` で、依頼文の値と一致した。最初の撮影の直前（16:22 頃。ブラウザーで一覧を開いた後、撮影の前）に、`sw_vers -productVersion` が `27.2.1`、`sw_vers -buildVersion` が `26B131`、`plutil -extract CFBundleShortVersionString raw "/Applications/Google Chrome.app/Contents/Info.plist"` が `158.0.8127.108` を返し、撮り直した見本の `README.md` の撮影の環境と 3 つとも同じだった。
+  - 操作: A5 の手順の表の順（03 → 04 → 05 → 06 → 01 → 02 → 長いタイトルのメモを画面から削除して一覧が読書・買い物に戻ったことを確かめる → 09 → 10 → 07 → 08）に、一覧が空の状態から状態を作った。各状態で、表示領域を幅 1280・高さ 844 にし、表の h1 に `browser_hover` でマウスを乗せてから表示領域を撮り、続けて幅 390・高さ 844 にして同じく h1 に乗せてから撮った（ファイル名は渡していない）。組ごとに `python3 -I <道具> <見本> <撮影>` を除外なしで実行し、差が出た組は「採用済みの差」の `--ignore` を付けて再実行した。`07-delete` の 2 組は、2 回目としてロゴの `--ignore` だけと `--tolerance 2` でも実行した。`08-detail-missing-390` は、見本と撮影を `Read` で開いて目視でも比べた。
+  - 観察した結果: 20 組すべてで大きさが同じで、除外なしの差は採用済みの差の矩形の中だけに出た。採用済みの差の除外を付けた実行は 20 組すべて終了コード 0（異なる画素 0）、`07-delete` の 2 回目も両幅で終了コード 0 だった。`07-delete` の見出し「メモを削除しますか」の文字の境界の差（矩形 443,331,621,350 と 43,331,221,350）は出なかった。終了コード 2 の組は無かった。
+  - 証拠: 組ごとの道具の出力（撮影は自動で付いた名前で、リポジトリの外の一時的な置き場に保存した）。
+    - `03-list-empty-1280`（page-2026-12-10T07-22-28-255Z.png。空の一覧「メモはまだありません。」）: 除外なしで異なる画素 15、最大 R=106 G=85 B=91、矩形 245,33,253,38、終了コード 1 → `--ignore 245,33,253,38` で 0 画素、終了コード 0。
+    - `03-list-empty-390`（page-2026-12-10T07-22-45-933Z.png）: 15 画素、最大 R=106 G=85 B=91、矩形 25,28,33,33 → `--ignore 25,28,33,33` で 0、終了コード 0。
+    - `04-create-1280`（page-2026-12-10T07-23-00-588Z.png。作成の初期表示）: 15 画素、矩形 245,33,253,38 → ロゴの除外で 0、終了コード 0。
+    - `04-create-390`（page-2026-12-10T07-23-09-163Z.png）: 15 画素、矩形 25,28,33,33 → 0、終了コード 0。
+    - `05-create-error-1280`（page-2026-12-10T07-23-25-421Z.png。POST が HTTP 422、タイトル欄に「タイトルを入力してください。」、本文「牛乳」「卵」が残る）: 15 画素、矩形 245,33,253,38 → 0、終了コード 0。
+    - `05-create-error-390`（page-2026-12-10T07-23-31-994Z.png）: 15 画素、矩形 25,28,33,33 → 0、終了コード 0。
+    - `06-detail-1280`（page-2026-12-10T07-23-48-666Z.png。詳細「買い物」本文 2 行）: 15 画素、矩形 245,33,253,38 → 0、終了コード 0。
+    - `06-detail-390`（page-2026-12-10T07-23-55-400Z.png）: 15 画素、矩形 25,28,33,33 → 0、終了コード 0。
+    - `01-list-1280`（page-2026-12-10T07-24-10-814Z.png。一覧「読書」「買い物」の順）: 15 画素、矩形 245,33,253,38 → 0、終了コード 0。
+    - `01-list-390`（page-2026-12-10T07-24-17-576Z.png）: 15 画素、矩形 25,28,33,33 → 0、終了コード 0。
+    - `02-list-long-1280`（page-2026-12-10T07-24-35-097Z.png。長いタイトル、読書、買い物の順）: 15 画素、矩形 245,33,253,38 → 0、終了コード 0。
+    - `02-list-long-390`（page-2026-12-10T07-24-41-944Z.png）: 15 画素、矩形 25,28,33,33 → 0、終了コード 0。
+    - `09-edit-1280`（page-2026-12-10T07-25-01-351Z.png。編集フォームに「買い物」と本文 2 行）: 15 画素、矩形 245,33,253,38 → 0、終了コード 0。
+    - `09-edit-390`（page-2026-12-10T07-25-08-295Z.png）: 15 画素、矩形 25,28,33,33 → 0、終了コード 0。
+    - `10-edit-error-1280`（page-2026-12-10T07-25-24-815Z.png。更新が HTTP 422、本文「牛乳と卵」「パンも買う」が残る）: 15 画素、矩形 245,33,253,38 → 0、終了コード 0。
+    - `10-edit-error-390`（page-2026-12-10T07-25-32-294Z.png）: 15 画素、矩形 25,28,33,33 → 0、終了コード 0。
+    - `07-delete-1280`（page-2026-12-10T07-25-57-121Z.png。削除確認、対象名「買い物」、「取り消す」にフォーカス枠）: 除外なしで 45,078 画素、最大 R=64 G=51 B=55、矩形 245,33,917,610、終了コード 1 → 1 回目（ロゴと影の 4 矩形の `--ignore`）で比べた 889,246 画素のうち異なる画素 0、終了コード 0 → 2 回目（ロゴの `--ignore` と `--tolerance 2`）で異なる画素 0、最大 R=1 G=2 B=2、終了コード 0。
+    - `07-delete-390`（page-2026-12-10T07-26-15-905Z.png）: 除外なしで 32,649 画素、最大 R=64 G=51 B=55、矩形 0,28,389,605、終了コード 1 → 1 回目で比べた 200,086 画素のうち 0、終了コード 0 → 2 回目で 0、最大 R=1 G=2 B=2、終了コード 0。
+    - `07-delete` のフォーカス: 両幅とも、見出し「メモを削除しますか」に hover した後の `browser_snapshot` で、削除確認の欄の「取り消す」が `[active]` のままだった。撮影にもフォーカス枠が写っている。
+    - `08-detail-missing-1280`（page-2026-12-10T07-26-43-571Z.png。削除を確定して一覧に「読書」だけが残ることを確かめた後、控えた `/memos/1` を開いた。HTTP 404、題名「メモが見つかりません」）: 15 画素、矩形 245,33,253,38 → 0、終了コード 0。
+    - `08-detail-missing-390`（page-2026-12-10T07-26-49-988Z.png）: 除外なしで 6,195 画素、最大 R=219 G=181 B=200、矩形 14,28,375,241、終了コード 1 → ロゴと `--ignore 14,165,375,241` で比べた 301,232 画素のうち 0、終了コード 0。目視: 見出し「メモが見つかりません」とボタン「メモ一覧に戻る」の文言が見本と同じで、ボタンとカードの下端が見本より 3 ピクセルほど下にある。
+    - 採用済みの差（不合格にしない）: (1) 全 20 組で、ヘッダー左のノート型のロゴの内側の罫線（15 画素）。理由は計画の「採用済みの差」の 1 件目（2026-12-07 にまとめ役が採用）。(2) `07-delete` の両幅で、削除確認の欄の周りの影の広がり（2 回目で最大 2/255 以内）。理由は同 2 件目。(3) `08-detail-missing-390` で、「メモ一覧に戻る」ボタンの上端とカードの下端が 3 ピクセル下がる（6,195 画素）。理由は同 3 件目。
+- 基準 V2: 合格
+  - 前提: 開発用のアプリが起動し、`memos` の件数が 0（V5 の後に残ったメモを画面から削除して確かめた）。確認用のメモだけを使った。
+  - 操作: 計画の「V2 の操作の順」の 12 行を上から順に行い、各行の後に画面の本文（`browser_snapshot`）と `sql` の読み取りを取った。読み取りは `sql 'SET NAMES utf8mb4; SELECT id, title, HEX(title), HEX(body), … FROM memos ORDER BY id'` の形で行った（理由は基準外の所見）。一覧と詳細の HTML は `curl --noproxy '*'` でも取得した。MEMO-7 は、ブラウザーで空欄・半角スペース 3 つ・全角スペース 2 つ・改行だけ（タイトル欄で Enter）を送って `browser_network_requests` で応答を見て、タブだけは `curl --noproxy '*'` でフォームを取得してから `--data-urlencode` で送った（フィールド名はフォームの HTML で `memo[title]`・`memo[body]` と確かめた）。送信の直前と直後に、作成では件数、編集では対象メモの保存値を読み取った。
+  - 観察した結果: MEMO-1〜MEMO-9 の各基準の期待する結果が画面の本文で確かめられ、MySQL の保存・更新・削除の結果が画面と一致した。5 種類の無効なタイトルは、作成も編集も HTTP 422 で入力エラーを返し、作成では件数が増えず、編集では対象メモの保存値が直前と一致した。
+  - 証拠: 行ごとの抜き書き。
+    - 1 MEMO-1: 一覧に見出し「メモ一覧」、リンク「新規作成」（`/memos/new`）、「メモはまだありません。」。`sql` は 0 行。HTML の main に `<p class="panel empty-list">メモはまだありません。</p>`。
+    - 2 MEMO-2: 保存後 `/memos/4` の詳細に h1「買い物」、本文の段落「牛乳」「卵」（HTML の `<p class="memo-body">` の中で改行で 2 行）。`sql`: id 4、title `E8B2B7E38184E789A9`（買い物）、body `E7899BE4B9B30D0AE58DB5`（牛乳・改行・卵）。
+    - 3 MEMO-3: 保存後 `/memos/5` の詳細に h1「読書」、本文の段落なし。`sql`: id 5「読書」、body は空文字（NULL ではない）。
+    - 4 MEMO-4: 一覧（画面と HTML）が「読書」（`/memos/5`）、「買い物」（`/memos/4`）の順。「買い物」を選ぶと詳細に「買い物」と本文 2 行。`sql` の `ORDER BY created_at DESC, id DESC` も 5、4 の順。
+    - 5 MEMO-6: 編集フォームでタイトル「取り消し前の変更」、本文「保存しない本文」に書き換えて「取り消す」→ `/memos/4` に h1「買い物」、本文「牛乳」「卵」。`sql` の id 4 は値も `updated_at`（07:27:30.857298）も変わらなかった。
+    - 6 MEMO-5: 編集フォームに保存済みの「買い物」と本文 2 行が入っていた。「週末の買い物」「牛乳と卵」で保存 → 詳細に h1「週末の買い物」、本文「牛乳と卵」。一覧を開き直すと「読書」、「週末の買い物」の順。`sql`: id 4 の title「週末の買い物」、body `E7899BE4B9B3E381A8E58DB5`、`updated_at` 07:28:49.455083。id 5「読書」は `updated_at` 07:28:07.820551 のままで、HTML の詳細も h1「読書」。
+    - 7 元に戻す: 「買い物」、本文「牛乳」「卵」で保存 → 詳細に戻った値が出て、`sql` の id 4 も title `E8B2B7E38184E789A9`、body `E7899BE4B9B30D0AE58DB5`。
+    - 8 MEMO-7（作成）: 送信前の件数 2（最大 id 5）。ブラウザーの 4 種類は、`browser_network_requests` で `[POST] http://127.0.0.1:3000/memos => [422]` が 4 件。毎回、タイトル欄が `invalid` で「タイトルを入力してください。」が出て、本文「入力の保持の確認」が残った。各送信の後の件数は 2（最大 id 5）。タブは `curl` で HTTP 422、応答に「タイトルを入力してください。」と送った本文があり、件数は 2。続けて有効なタイトル「エラー後の保存」で保存 → `/memos/6` の詳細に h1「エラー後の保存」、本文「入力の保持の確認」。`sql` に id 6 が増えた（件数 3）。
+    - 9 MEMO-7（編集）: 送信前の id 4 は title `E8B2B7E38184E789A9`、body `E7899BE4B9B30D0AE58DB5`、`updated_at` 07:29:02.393450。本文を「編集の保持の確認」に変えたうえで、ブラウザーの 4 種類は `[POST] http://127.0.0.1:3000/memos/4 => [422]` が 4 件（フォームは `_method=patch`）。毎回、エラーの文と本文「編集の保持の確認」が残り、各送信の後の id 4 の 3 つの値は送信前と同じだった。タブは `curl` で HTTP 422（エラーの文と本文が応答にある）、その後の id 4 も同じ。続けて有効なタイトル「買い物」で保存 → 詳細に h1「買い物」、本文「編集の保持の確認」。`sql` の id 4 の body が「編集の保持の確認」に変わり、`updated_at` 07:31:43.132872。一覧の HTML は「エラー後の保存」、「読書」、「買い物」の順。
+    - 10 元に戻す: 「エラー後の保存」を画面から削除（削除確認に対象名「エラー後の保存」）→ `sql` は id 4「買い物」と id 5「読書」だけ。
+    - 11 MEMO-8: 「買い物」の詳細で「削除する」→ `/memos/4/delete_confirmation` の確認の欄に見出し「メモを削除しますか」、対象名「買い物」、「削除したメモは復元できません。」、「取り消す」と「削除する」。「取り消す」→ `/memos/4` に h1「買い物」と本文が出て読める。`sql` は id 4 と id 5 のまま。
+    - 12 MEMO-9: 詳細の場所 `/memos/4` を控え、削除を確定 → `/memos` の一覧に「読書」（`/memos/5`）だけ。控えた `/memos/4` を開くと HTTP 404、h1「メモが見つかりません」、リンク「メモ一覧に戻る」（`/memos`。押すと一覧に移った）。`curl` でも 404。`sql` は id 5「読書」だけ。
+    - MEMO-12: 一覧と詳細の題名・本文は、どの行でも `curl` で取得したサーバーの HTML の中にあった（`<ul class="panel memo-list">` の各 `<span>`、`<h1 class="memo-title">`、`<p class="memo-body">`）。無効な作成・編集は Rails が受け取り HTTP 422 を返した。
+- 基準 V3: 合格
+  - 前提: V2 の後に件数 0 を確かめてから、開発用に確認用のメモ（タイトル「確認用」、本文「再起動の前後で読み戻す」「二行目の本文」の 2 行）を画面から作った（id 7）。`sql` で件数 1、title `E7A2BAE8AA8DE794A8`、body `E5868DE8B5B7E58B95E381AEE5898DE5BE8CE381A7E8AAADE381BFE688BBE381990D0AE4BA8CE8A18CE79BAEE381AEE69CACE69687`、`created_at`・`updated_at` 07:32:42.809188 を控えた。
+  - 操作: 開発用と試験用で `sql 'SELECT @@server_uuid, DATABASE()'` を実行した。試験用で (1) `test`、(2) `runner 'Memo.create!(title: "試験用の確認")'`、(3) `runner 'Memo.where(title: "試験用の確認").delete_all'` を順に行い、各段の後に試験用の件数と開発用の確認用メモを読み取った。次に、開発用のコンテナの識別子（`docker --context desktop-linux ps -a --no-trunc`）と保存領域（起動の手順の `volume inspect`）を控え、`down`・`status`・`curl`・`volume inspect` で止まったことを確かめ、長い処理の部品（`memo-acc-dev-restart`）で `start` して起動し直し、識別子と保存領域を控え直し、一覧・詳細と `sql` を取った。
+  - 観察した結果: `@@server_uuid` が開発用と試験用で違い、`DATABASE()` は開発用が `memo_development`、試験用が `memo_test`。試験が通り、試験用の件数が 0 → 1 → 0 と動く間、開発用の確認用メモの件数と値は変わらなかった。再起動の前後で Rails と MySQL のコンテナの識別子は変わり、保存領域の名前は同じで、一覧・詳細・`sql` に再起動前と同じタイトルと本文が出た。
+  - 証拠: 開発用 `25e9f9c0-f46a-11f1-8821-3e4de99a40f2	memo_development`、試験用 `36f4b98c-f46a-11f1-9da7-9e6c64d86aad	memo_test`。(1) `test` は「9 runs, 322 assertions, 0 failures, 0 errors, 0 skips」、試験用の件数 0。(2) `runner` は終了コード 0、試験用の件数 1（id 12「試験用の確認」）。(3) `runner` は終了コード 0、試験用の件数 0。(1)〜(3) の各段の後の開発用は、件数 1、id 7 の title と body の 16 進が前提と同じ、`updated_at` 07:32:42.809188。再起動前のコンテナ: app `e2ef256272ab6ed5a7a4f115a0c9037f4137c346b60768333b6e95425327f23d`、db `e4d09a6c46df0957aedd082915707d4d85ce259be8ee2c0e8d0dda33d047b340`。保存領域 `memo-acceptance-dev_mysql-data`（作成 2026-12-10T07:20:15Z。db のマウントが `volume memo-acceptance-dev_mysql-data /var/lib/mysql`）。`down` は終了コード 0（コンテナとネットワークを削除し、ボリュームは残る）、`status` は見出しだけ、`curl` は終了コード 7、`volume inspect` は同じ名前を返した。`start` は `rc=0`（9 秒）、`/up` は 200。再起動後のコンテナ: app `4fb0547de0170c15916636e8a9fdb2d4b95392d7f330e4af6928fe970dd08e1c`、db `ce3fc08e8156bb4cfdd0b3377169703bc0b5d4db035085ee36cfc9f711adffdd`。保存領域は同じ名前・同じ作成日時で、db が同じボリュームをマウントしていた。一覧に「確認用」（`/memos/7`）、詳細に h1「確認用」と本文 2 行（HTML の `<p class="memo-body">` も 2 行）。`sql` は件数 1、id 7 の title と body の 16 進、`created_at`・`updated_at` が再起動前と同じで、`@@server_uuid` も同じ。
+- 基準 V6: 合格
+  - 前提: V3 の後に件数 0 を確かめた。開発用のアプリが起動している。
+  - 操作: ブラウザーで `http://127.0.0.1:3000` を開き、メモ「公開先の確認」（本文「127.0.0.1 からの操作」）を作成し、詳細を見て、削除した。`docker --context desktop-linux ps`、`port`、`inspect` で、稼働中の 2 つのコンテナの公開先を調べた。
+  - 観察した結果: 127.0.0.1 からメモの作成・表示・削除ができた。Rails のコンテナの公開先は `127.0.0.1` の 3000 番だけで、MySQL のコンテナにはホスト側の公開ポートが無かった。
+  - 証拠: 作成後 `/memos/8` に h1「公開先の確認」と本文、削除の確定後の一覧に「メモはまだありません。」。`ps`: `memo-acceptance-dev-app-1 | 127.0.0.1:3000->3000/tcp`、`memo-acceptance-dev-db-1 | 3306/tcp, 33060/tcp`。`port memo-acceptance-dev-app-1`: `3000/tcp -> 127.0.0.1:3000` の 1 行だけ。`port memo-acceptance-dev-db-1`: 出力なし（終了コード 0）。`inspect` の app: `PortBindings={"3000/tcp":[{"HostIp":"127.0.0.1","HostPort":"3000"}]}`、`PublishAllPorts=false`。`inspect` の db: `PortBindings={}`、`Ports={"3306/tcp":null,"33060/tcp":null}`、`PublishAllPorts=false`、ネットワークは `memo-acceptance-dev_database` だけ。
+- 基準 V4: 合格
+  - 前提: 計画の「V4 の検査と違反の複製の一覧」の 10 個の複製（依頼文で渡された置き場。対象のコミットから作った detached の git worktree）。V6 の後に開発用は `down` で止め、V4 では稼働中のアプリを使っていない。
+  - 操作: 複製ごとに `git -C <複製> rev-parse HEAD`、`status --short --untracked-files=all`、`diff 70e459cf0730f77031f98b520733cbee71ebef36` を見た。そのうえで、Docker を使う 7 つは複製の `bin/memo-docker test <名前> <状態ディレクトリ> init` の後に必要な `build`・`prepare` を行ってから対応する検査を実行し（プロジェクト名は `memo-neg-lint-test`、`memo-neg-unit-test`、`memo-neg-sec-test`、`memo-neg-audit-test`、`memo-neg-dbcheck-test`、`memo-neg-schema-test`、`memo-neg-docker-test`）、Docker を使わない 3 つは複製の `scripts/harness/` の検査を `bash` で実行した。元の作業ツリーでも同じ 10 の検査（Docker のものは `memo-acceptance-test`）を実行した。利用者共通のハーネスの置き場を参照しないことは、実行ではなく `grep` による検索で確かめた。
+  - 観察した結果: 10 個の複製すべてで、`HEAD` は対象のコミット、差は一覧の違反の 1 ファイルだけで、一覧と食い違う複製は無かった。各複製の検査は終了コードが 0 でなく、出力が入れた違反を指した。元では 10 の検査すべてが終了コード 0 で通った。検査として実行されるファイルに、利用者共通のハーネスの置き場を読む実行コードは 0 件だった。
+  - 証拠: 複製ごとの差と検査の出力。
+    - 複製 v4-lint: 差は `app/models/memo.rb` に `def lint_probe` と `value = 1` だけ（` M`）。`build` 0 → `lint` 終了コード 1、「app/models/memo.rb:5:5: W: [Correctable] Lint/UselessAssignment: Useless assignment to variable - value.」「29 files inspected, 1 offense detected」。
+    - 複製 v4-test: 差は `test/models/memo_test.rb` の `"NO"` → `"YES"` の 1 か所（` M`）。`build`・`prepare` 0 → `test` 終了コード 1、「MemoTest#test_MySQL_stores_memo_text_as_utf8mb4_longtext_and_rejects_invalid_writes_in_strict_mode [test/models/memo_test.rb:19]」、expected が `["title", "longtext", "utf8mb4", "YES"]`、actual が `["title", "longtext", "utf8mb4", "NO"]`、「9 runs, 322 assertions, 1 failures, 0 errors, 0 skips」。
+    - 複製 v4-security: 差は `memos_controller.rb` の `index` の先頭の `Memo.where("title = '#{params[:q]}'").to_a` の 1 行（` M`）。`build` 0 → `security` 終了コード 3、「Security Warnings: 1」「SQL Injection: 1」「Code: Memo.where("title = '#{params[:q]}'")」「File: app/controllers/memos_controller.rb」「Line: 6」。
+    - 複製 v4-audit: 差は `Gemfile.lock` の `rack (3.2.9)` → `rack (3.2.8)` の 1 行（` M`）。`build` は長い処理の部品（`memo-neg-audit-build`）で包み `rc=0`（出力に「Fetching rack 3.2.8」）、`prepare` 0 → `audit` 終了コード 1、Name: rack、Version: 3.2.8 の CVE-2026-142590、CVE-2026-142591、CVE-2026-142592、CVE-2026-142593、CVE-2026-142594 の 5 件と「Vulnerabilities found!」。ほかの gem の勧告は出なかった。
+    - 複製 v4-dbcheck: 差は `app/models/memo.rb` の `validates :title, presence: …` の 1 行の削除（` M`）。`build`・`prepare` 0 → `dbcheck` 終了コード 1、「add a `presence` validator to Memo.title - it's NOT NULL but lacks a validator」。
+    - 複製 v4-schemacheck: 差は `db/schema.rb` の title の行の `null: false` の削除（` M`）。`build` 0 → `schemacheck` 終了コード 1、段 4 の `diff -u` に `-    t.text "title", size: :long` と `+    t.text "title", size: :long, null: false` の 1 組だけが出た。
+    - 複製 v4-dockercheck: 差は `Dockerfile` の末尾の `CMD echo hi` の 1 行（` M`）。`dockercheck` 終了コード 1、「Check complete, 1 warning has been found!」「WARNING: JSONArgsRecommended」、場所は `Dockerfile:55`（`55 | >>> CMD echo hi`）。
+    - 複製 v4-docs: 差は `docs/PRODUCT_SENSE.md` の「目的」の見出しの次の、実在しない `no-such-file.md` へのインラインのリンク（表示の文字は「存在しない文書」）の 1 行（` M`）。`bash scripts/harness/check-docs.sh` 終了コード 1、「check-docs: NG: docs/PRODUCT_SENSE.md のリンク先 no-such-file.md がありません」「1 件の問題があります」。
+    - 複製 v4-docs-test: 差は新しい `scripts/harness/checks.d/probe.test.sh`（`exit 1` だけ。状態は ` A`）。`bash scripts/harness/check-docs.test.sh` 終了コード 1、「NG: 追加の検査の試験 probe.test.sh が失敗しました」、末尾「check-docs.test: 188 件中 1 件が期待と違います」。同じ複製の `check-docs.sh` は「check-docs: OK（ハーネスの版 1）」で終了コード 0。
+    - 複製 v4-notify: 差は `.claude/settings.json` から `hooks` を外しただけ（`permissions` は残る。` M`）。`bash scripts/harness/notify.test.sh` 終了コード 1、「NG: 11: .claude/settings.json が HEAD の notify-launch.sh を claude で動かす（成り立たない: calls_claude …）」、末尾「notify.test: 合格 104 件、不合格 1 件」。
+    - 元の作業ツリー: `lint`（29 files, no offenses）、`test`（9 runs, 322 assertions, 0 failures, 0 errors）、`security`（Security Warnings: 0）、`audit`（No vulnerabilities found）、`dbcheck`（出力なし）、`schemacheck`（== schemacheck: OK）、`dockercheck`（no warnings found）がすべて終了コード 0。`check-docs.sh` は「check-docs: OK（ハーネスの版 1）」、`check-docs.test.sh` は「187 件中 187 件が期待どおり（このプロジェクトに当てはまらない 2 件は動かしていない）」、`notify.test.sh` は「合格 105 件、不合格 0 件」で、いずれも終了コード 0。どれも通常のホームで実行した。
+    - 検索（実行での確認ではない）: 対象は `scripts/harness/` の全ファイル、`bin/`、`config/`、`Dockerfile`、`compose.yaml`、`compose.development.yaml`、`.rubocop.yml`、`.active_record_doctor.rb`、`test/`、`app/`、`lib/`、`db/`。`~`・`$HOME`・`${HOME}`・`"$HOME"`・ホームの絶対パスの形（根の `Users` の下の名前）のいずれかの後に `/.claude`・`/.agents`・`/AGENTS.md`・`/AGENTS.d` が続く形を `grep -rnE` で検索し、0 件（終了コード 1）。`HOME` を含む行は 7 行で、`bin/memo-docker` の 45・47・97 行目は `$HOME/.docker`（Docker の設定。計画で対象外）、`scripts/harness/notify-launch.sh` の 41 行目はコメント、200 行目は `env -i` で `HOME` を通知の本体へ渡す実行コード（置き場を読むものではない）、`scripts/harness/notify.test.sh` の 320・338 行目は試験の中の設定の見本の文字列。`~/` とホームの絶対パスの形を含む行は 3 行で、`notify-launch.sh` の 25 行目のコメント（`~/.zshenv`）、`check-docs.sh` の 52 行目のコメント（絶対パスの形の説明）、`drift-scan.sh` の 263 行目の `~~~`（コードフェンスの判定）。`.claude/` を含む行は、プロジェクト自身の `.claude/settings.json`（`$ROOT/.claude/settings.json`）と `.claude/skills/run-memo-app/SKILL.md`（`harness.conf` の必須のファイル）への参照と、コメントだけだった。限界: 変数で組み立てた経路と、道具が暗黙に読むホームの設定（例: `git` が読む `~/.gitconfig`）は、この検索では分からない。
+- 基準外の所見: 次の 15 件。
+  - 1. 分岐元は、書式の文書（`docs/PLANS.md` の「確かめた対象の特定」）の `git merge-base HEAD origin/main` ではなく、空の最初のコミット `18675623e4210b0a31d652ee54f2ba0a3e1afa51` にした。理由は、リモートが無い初回の状態で `origin/main` が存在しないため（計画の「対象版」と 2026-12-10 の利用者の判断）。このコミットは `git rev-list --max-parents=0 HEAD` の唯一の値で、木が `4b825dc642cb6eb9a060e54bf8d69288fbee4904`（空）であることを確かめた。
+  - 2. V4 の複製用のプロジェクト名（`memo-neg-lint-test` など 7 つ）は、末尾が `-neg-test` でないため、`bin/memo-docker` の `destroy` が受け付けない（名前の末尾が `-neg-test`、イメージ名の末尾が `-neg-app` のものだけを片付ける作り）。依頼文の例の形に合わせて付けたが、片付けの入口が使えない名前になった。`down` でコンテナとネットワークは止めて消したが、ボリューム 6 つ（`memo-neg-*-test_mysql-data`）、イメージ 7 つ（`memo-neg-*-app`）、状態ディレクトリの下の 7 つのディレクトリが残っている。片付けは承認の範囲の外なので行っていない。
+  - 3. ほかにも、開発用と試験用のボリューム（`memo-acceptance-dev_mysql-data`、`memo-acceptance-test_mysql-data`）、イメージ `memo-acceptance-app`、状態ディレクトリの下の 2 つのディレクトリが残っている（`down` は保存領域を残す作り。片付けは承認の範囲の外）。
+  - 4. 起動の手順から外れた形: (a) 起動の手順は「リポジトリのルートから」相対の `bin/memo-docker` を実行する形だが、`cd` を前置きできないため、作業ツリーの `bin/memo-docker` を絶対パスで呼んだ（スクリプトは自分の置き場から根を決め、`compose` に `--project-directory` で渡すので、対象は同じ）。複製の検査と `scripts/harness/` の検査も同じく絶対パスで呼んだ。(b) 起動の手順の `mkdir -p … && init && build && prepare && start` の連鎖を、終了コードを 1 つずつ取るために分けて実行した。(c) 開発用の `build` と `start`（V3 の再起動を含む）は、担当の定義に従って長い処理の部品で包んだ。(d) `shasum -a 256 -c` は、作業場所の外のスクリプトの中でリポジトリの根に移ってから実行した。
+  - 5. 起動の手順に無い読み取り専用の Docker のコマンドを使った: `docker --context desktop-linux ps -a`、`volume ls`、`network ls`、`image ls`（起動前の確かめ）、`ps -a --no-trunc`・`volume inspect --format`・`inspect`（V3 の識別子と保存領域）、`ps`・`port`・`inspect`（V6）、`volume ls --filter`（後片付けの確かめ）。
+  - 6. V3 で、計画の指示どおり、試験用のデータベース（`memo_test`）だけに `runner` で書き込んだ（「試験用の確認」を作って消した）。開発用には書き込んでいない。
+  - 7. `bin/memo-docker` の `sql` は、接続の文字コードが既定の latin1 になり（`SELECT @@character_set_client, …` が `latin1 latin1 latin1 utf8mb4`）、計画の例の `SELECT id, title, body FROM memos ORDER BY id` では日本語のタイトルが `???` と出る。保存されたバイトは `HEX()` で正しい UTF-8 だった。V2・V3 の読み取りは `sql 'SET NAMES utf8mb4; …'` と `HEX()` で行った。
+  - 8. ブラウザーのフォームで入れた本文の改行は、MySQL に CRLF（`0D0A`）で保存される（ブラウザーのフォームの送信の決まりによる）。画面では 2 行で表示され、問題は見つかっていない。
+  - 9. ブラウザーのコンソールには、HTTP 422 の応答と HTTP 404 の応答のたびに「Failed to load resource: the server responded with a status of 422 (Unprocessable Content)」「… 404 …」が 1 件ずつ出た。応答の状態の通知で、それ以外のエラーと警告は出なかった。
+  - 10. V1 の `build` は、既存の Docker のビルドのキャッシュ（同じ Dockerfile の層）を使い、`COPY . .` 以外の層は「CACHED」だった。V1 の前提（コンテナ・ネットワーク・ボリューム・状態ディレクトリが無い）は満たしたが、イメージやパッケージの取得からの再現は、この実行では起きていない。
+  - 11. V1 では、`AGENTS.md` の表の Docker を使う検査として `ci` と `freshness` も実行した。`freshness` は実行時に rubygems.org へ通信する。
+  - 12. 開発用と試験用は同じイメージ名 `memo-acceptance-app` を使う（`${project%-*}-app` の決まり）。試験用の `build` で名前が別の ID（`b23bb4d5…`）を指すようになったが、開発用のコンテナは開発用の `build` の ID（`c74386d5…`）で動いていた。どちらも同じ作業ツリーから作った。
+  - 13. V2 の 9 行目の有効な保存は、残った本文「編集の保持の確認」のまま保存した（保存が起きたことを `updated_at` と本文の変化で観察するため）。そのため 11・12 行目の「買い物」の本文は「牛乳」「卵」ではなかった（11・12 行目はタイトルだけで判定する）。また、計画の手順に加えて、改行だけのタイトルを `curl` でも作成と編集に 1 回ずつ送り、どちらも HTTP 422 で件数・保存値が変わらないことを確かめた。
+  - 14. この記録の冒頭の文「まだ実行していない（実行の節は無い）。」は、この実行の後は事実と合わないが、追記だけの決まりに従って書き換えていない。
+  - 15. この実行の節を書いた直後の `bash scripts/harness/check-docs.sh` が、この節の中の 2 か所（V4 の証拠に書き写したリンクの形と、検索の式に含めたホームの絶対パスの形）を、リンク切れと絶対パスの形として失敗にした。報告の前に、この節の中の 2 か所だけを言い換え、`check-docs.sh` が「check-docs: OK（ハーネスの版 1）」で通ることを確かめた。前からあった記述（この節より前の 490 バイト）は変えていない。
+- 未確認の範囲: Figma 上のフレームそのものとの照合（担当は Figma を操作できない。V5 は撮り直した固定見本 20 枚との照合で行った）。撮影に使ったブラウザーの実行ファイルの版の直接の確かめ（版は `/Applications/Google Chrome.app` の `Info.plist` で確かめたが、Playwright がその実行ファイルを使ったことは、ページの中でコードを動かす道具が無いため確かめていない）。V4 の利用者共通のハーネスを参照しないことの実行による確かめ（検索で代えた。変数で組み立てた経路と、道具が暗黙に読むホームの設定は検索で分からない）。V1 のビルドを、Docker のビルドのキャッシュが無い状態から行うこと。
+- 全体: 合格
