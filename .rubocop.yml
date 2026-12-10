@@ -1,0 +1,39 @@
+# Omakase Ruby styling for Rails
+inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+
+# Rules for Minitest tests (test/). Omakase has none. Loaded as a plugin beside the omakase config.
+plugins:
+  - rubocop-minitest
+
+# Overwrite or add rules to create your own house style
+#
+# # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
+# Layout/SpaceInsideArrayLiteralBrackets:
+#   Enabled: false
+
+# Cops added in a newer RuboCop than the omakase config knows are enabled, so the
+# Lint, Security and Rails departments below are checked in full. The RuboCop
+# version is pinned by Gemfile.lock, so the result changes only when that file does.
+AllCops:
+  NewCops: enable
+
+# Departments beyond the omakase style (see docs/adr/0001-check-entry-points.md).
+# A rule that trips on Rails-generated code is disabled by a per-rule entry below
+# with a one-line reason.
+Lint:
+  Enabled: true
+Security:
+  Enabled: true
+Rails:
+  Enabled: true
+
+# The app is single-language (Japanese) and uses one fixed validation message, so
+# moving it to config/locales would add an indirection without a second language.
+Rails/I18nLocaleTexts:
+  Enabled: false
+
+# The tests in test/integration check the screen and the stored values together, so splitting them would repeat the setup in
+# every test. The rule stays on for the other tests (test/models and others).
+Minitest/MultipleAssertions:
+  Exclude:
+    - "test/integration/**/*"

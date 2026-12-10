@@ -1,0 +1,15 @@
+.git
+.git/**
+.env*
+**/.env*
+.memo-docker
+**/.memo-docker
+config/master.key
+config/credentials/*.key
+.bundle
+log/*
+tmp/*
+!log/.keep
+!tmp/.keep
+storage/*
+!storage/.keep

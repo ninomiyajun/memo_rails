@@ -1,0 +1,5 @@
+<% content_for :title, "メモを編集" %>
+
+<%= link_to "メモに戻る", memo_path(@memo), class: "back-link" %>
+<div class="page-heading"><h1>メモを編集</h1></div>
+<%= render "form", memo: @memo, cancel_path: memo_path(@memo) %>

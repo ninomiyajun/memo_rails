@@ -1,0 +1,7 @@
+# Audit all gems listed in the Gemfile for known security problems by running bin/bundler-audit.
+# The advisory database is the commit pinned in the Dockerfile (ADVISORY_DB_COMMIT), not the latest one.
+#
+# When an advisory may be ignored, and what to write next to each entry, is decided in
+# docs/adr/0003-lock-schema-advisory-db-route.md (decision 6). The default is to fix it, not to ignore it.
+
+ignore: []

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= content_for(:title) %><%= " | " if content_for?(:title) %>Solo note</title>
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "memos" %>
+  </head>
+  <body>
+    <header class="site-header"<%= " inert" if content_for?(:confirmation) %>>
+      <div class="content-width site-header-inner">
+        <%= link_to root_path, class: "wordmark", aria: { label: "Solo note のメモ一覧" } do %>
+          <span class="wordmark-symbol" aria-hidden="true"></span>
+          Solo note
+        <% end %>
+      </div>
+    </header>
+    <main class="content-width page-content">
+      <%= yield %>
+    </main>
+  </body>
+</html>

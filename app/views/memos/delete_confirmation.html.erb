@@ -1,0 +1,17 @@
+<% content_for :title, "メモを削除しますか" %>
+<% content_for :confirmation, "true" %>
+
+<div class="confirmation-context" inert aria-hidden="true">
+  <%= render "detail", memo: @memo %>
+</div>
+<div class="confirmation-overlay">
+  <section class="confirmation-panel" role="dialog" aria-modal="true" aria-labelledby="delete_heading" aria-describedby="delete_target delete_help">
+    <h1 id="delete_heading">メモを削除しますか</h1>
+    <p id="delete_target" class="delete-target"><%= @memo.title %></p>
+    <p id="delete_help" class="delete-help">削除したメモは復元できません。</p>
+    <%= form_with url: memo_path(@memo), method: :delete, local: true, class: "form-actions" do %>
+      <%= link_to "取り消す", memo_path(@memo), class: "button button-secondary", autofocus: true %>
+      <button class="button button-danger" type="submit">削除する</button>
+    <% end %>
+  </section>
+</div>

@@ -1,0 +1,60 @@
+services:
+  db:
+    image: docker.io/library/mysql:8.4.13.1@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+    environment:
+      MYSQL_DATABASE: ${MEMO_DATABASE:?}
+      MYSQL_USER: ${MEMO_DB_USER:?}
+      MYSQL_PASSWORD_FILE: /run/secrets/db_password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+    secrets:
+      - db_password
+      - db_root_password
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - database
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          result=$$(MYSQL_PWD="$$(cat /run/secrets/db_password)" mysql
+          --protocol=TCP --host=127.0.0.1 --port=3306 --connect-timeout=3
+          --user="$$MYSQL_USER" --database="$$MYSQL_DATABASE" --batch --skip-column-names
+          --execute='SELECT 1, DATABASE(), CURRENT_USER()' 2>/dev/null) &&
+          [ "$$result" = "$$(printf '1\t%s\t%s@%%' "$$MYSQL_DATABASE" "$$MYSQL_USER")" ]
+      interval: 2s
+      timeout: 5s
+      retries: 45
+      start_period: 10s
+  app:
+    image: ${MEMO_APP_IMAGE:?}
+    build:
+      context: .
+      target: app
+    environment:
+      RAILS_ENV: ${MEMO_RAILS_ENV:?}
+      MEMO_DATABASE: ${MEMO_DATABASE:?}
+      MEMO_DB_USER: ${MEMO_DB_USER:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    secrets:
+      - rails_password
+    networks:
+      - database
+volumes:
+  mysql-data:
+    labels:
+      local.memo.owner: ${MEMO_OWNER:?}
+networks:
+  database:
+    driver: bridge
+    labels:
+      local.memo.owner: ${MEMO_OWNER:?}
+secrets:
+  db_password:
+    file: ${MEMO_DB_PASSWORD_FILE:?}
+  db_root_password:
+    file: ${MEMO_DB_ROOT_PASSWORD_FILE:?}
+  rails_password:
+    file: ${MEMO_RAILS_PASSWORD_FILE:?}

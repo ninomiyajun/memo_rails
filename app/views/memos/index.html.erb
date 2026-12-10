@@ -1,0 +1,23 @@
+<% content_for :title, "メモ一覧" %>
+
+<div class="page-heading">
+  <h1>メモ一覧</h1>
+  <%= link_to new_memo_path, class: "button button-primary" do %>
+    <span class="create-icon" aria-hidden="true">+</span>新規作成
+  <% end %>
+</div>
+
+<% if @memos.empty? %>
+  <p class="panel empty-list">メモはまだありません。</p>
+<% else %>
+  <ul class="panel memo-list">
+    <% @memos.each do |memo| %>
+      <li>
+        <%= link_to memo_path(memo), class: "memo-row" do %>
+          <span><%= memo.title %></span>
+          <span class="memo-row-arrow" aria-hidden="true"></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

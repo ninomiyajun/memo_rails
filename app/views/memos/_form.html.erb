@@ -1,0 +1,23 @@
+<% title_error = memo.errors[:title].first %>
+<%= form_with model: memo, local: true, class: "panel memo-editor", html: { novalidate: true } do |form| %>
+  <div class="form-field">
+    <%= form.label :title, for: "memo_title" do %>
+      タイトル <span>（必須）</span>
+    <% end %>
+    <%= form.text_area :title, id: "memo_title", rows: 1, required: true,
+          aria: { invalid: title_error ? true : nil, describedby: title_error ? "memo_title_error" : nil } %>
+    <% if title_error %>
+      <p id="memo_title_error" class="form-error"><%= title_error %></p>
+    <% end %>
+  </div>
+  <div class="form-field">
+    <%= form.label :body, for: "memo_body" do %>
+      本文 <span>（任意）</span>
+    <% end %>
+    <%= form.text_area :body, id: "memo_body", rows: 7 %>
+  </div>
+  <div class="form-actions">
+    <%= link_to "取り消す", cancel_path, class: "button button-secondary" %>
+    <button class="button button-primary" type="submit">保存する</button>
+  </div>
+<% end %>

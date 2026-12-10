@@ -1,0 +1,307 @@
+#!/bin/bash
+set -euo pipefail
+
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+usage() { fail 'Usage: bin/memo-docker {development|test} PROJECT /absolute/state-directory {init|validate|build|db|prepare|migrate|start|test|lint|security|audit|freshness|ci|dockercheck|lock|dbcheck|schemacheck|runner|sql|status|down|destroy}'; }
+[[ $# -ge 4 ]] || usage
+mode=$1 project=$2 state=$3 action=$4
+shift 4
+case "$mode:$project" in
+  development:*-dev) database=memo_development ;;
+  test:*-test) database=memo_test ;;
+  *) fail 'Project names must end in -dev or -test to match the selected environment.' ;;
+esac
+[[ "$project" =~ ^[a-z0-9][a-z0-9-]+$ && ${#project} -le 55 ]] || fail 'Invalid project name.'
+if [[ "$action" == destroy ]]; then
+  # Decide from the names alone, before any Docker call: only disposable negative-test projects may be destroyed.
+  [[ "$mode" == test && "$project" == *-neg-test && "${project%-*}-app" == *-neg-app ]] ||
+    fail 'destroy is only allowed for disposable projects whose names end in -neg-test (image name ending in -neg-app).'
+fi
+root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
+[[ "$state" == /* && -d "$state" ]] || fail 'Use an existing absolute state directory.'
+state=$(cd -- "$state" && pwd -P)
+[[ "$state" =~ ^/[a-zA-Z0-9_./-]+$ && "$root" =~ ^/[a-zA-Z0-9_./-]+$ ]] || fail 'Unsupported characters in the state directory or worktree path.'
+case "$state/" in "$root/"*) fail 'Keep credentials outside the project worktree.' ;; esac
+state="$state/$project"
+image="${project%-*}-app"
+password="$state/db-password"
+root_password="$state/root-password"
+rails_password=$password
+expected_override=
+
+case "${1:-}" in
+  --probe-password|--probe-uuid)
+    [[ "$project" == *-neg-test && ( "$action" == prepare || "$action" == test ) ]] || fail 'Connection probes require a disposable project ending in -neg-test and prepare or test.'
+    if [[ "$1" == --probe-password ]]; then
+      rails_password="$state/wrong-rails-password"
+      shift
+    else
+      expected_override=${2:-}
+      [[ "$expected_override" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || fail 'Invalid probe UUID.'
+      shift 2
+    fi ;;
+esac
+
+docker_local() { env -i PATH="$PATH" docker --config "$HOME/.docker" --context desktop-linux "$@"; }
+endpoint=$(docker_local context inspect desktop-linux --format '{{.Endpoints.docker.Host}}')
+[[ "$endpoint" == "unix://$HOME/.docker/run/docker.sock" ]] || fail 'Docker Desktop is not using the approved local Unix socket.'
+
+if [[ "$action" == init ]]; then
+  [[ $# == 0 ]] || usage
+  for filter in "label=com.docker.compose.project=$project" "name=^/${project}-"; do
+    present=$(docker_local ps -aq --filter "$filter")
+    [[ -z "$present" ]] || fail 'The project already has Docker containers.'
+  done
+  present=$(docker_local network ls --filter "name=^${project}_database$" --format '{{.Name}}')
+  [[ -z "$present" ]] || fail 'The project already has a Docker network.'
+  present=$(docker_local volume ls --filter "name=^${project}_mysql-data$" --format '{{.Name}}')
+  [[ -z "$present" ]] || fail 'The project already has a Docker volume.'
+  umask 077
+  mkdir -- "$state"
+  openssl rand -hex 32 > "$password"
+  openssl rand -hex 32 > "$root_password"
+  printf '%s\n' "$root" > "$state/worktree"
+  openssl rand -hex 16 > "$state/owner"
+  exit 0
+fi
+[[ -d "$state" && ! -L "$state" ]] || fail 'Run init to create a project state directory.'
+for secret in "$password" "$root_password" "$rails_password"; do
+  [[ -f "$secret" && ! -L "$secret" && -s "$secret" && -O "$secret" ]] || fail 'A project secret is missing or has unexpected ownership.'
+  [[ $(stat -f '%Lp' "$secret") == 600 ]] || fail 'Project secret files must have mode 0600.'
+done
+[[ -f "$state/worktree" && ! -L "$state/worktree" && $(cat "$state/worktree") == "$root" ]] ||
+  fail 'The selected state must have been initialized for this worktree.'
+[[ -f "$state/owner" && ! -L "$state/owner" ]] || fail 'Missing the Compose ownership identifier.'
+owner=$(cat "$state/owner")
+[[ "$owner" =~ ^[0-9a-f]{32}$ ]] || fail 'Invalid Compose ownership identifier.'
+uuid=
+
+case "$mode:$action" in
+  development:start|test:test|test:lint|test:security|test:audit|test:freshness|test:ci|test:dockercheck|test:lock|test:dbcheck|test:schemacheck|test:destroy|*:validate|*:build|*:db|*:prepare|*:migrate|*:runner|*:sql|*:status|*:down) ;;
+  *) usage ;;
+esac
+case "$action" in
+  runner|sql) [[ $# == 1 ]] || usage ;;
+  *) [[ $# == 0 ]] || usage ;;
+esac
+
+env_file=$(mktemp "$state/compose.XXXXXXXX")
+trap 'rm -f -- "$env_file"' EXIT
+printf '%s\n' "MEMO_OWNER=$owner" "MEMO_RAILS_ENV=$mode" "MEMO_DATABASE=$database" "MEMO_DB_USER=$database" "MEMO_APP_IMAGE=$image" \
+  "MEMO_DB_PASSWORD_FILE=$password" "MEMO_RAILS_PASSWORD_FILE=$rails_password" "MEMO_DB_ROOT_PASSWORD_FILE=$root_password" > "$env_file"
+compose_args=(--project-directory "$root" --env-file "$env_file" -p "$project" -f "$root/compose.yaml")
+if [[ "$mode" == development ]]; then
+  compose_args+=(-f "$root/compose.development.yaml")
+fi
+compose() {
+  env -i PATH="$PATH" MEMO_EXPECTED_UUID="$uuid" docker --config "$HOME/.docker" --context desktop-linux compose "${compose_args[@]}" "$@"
+}
+verify_config() {
+  compose config --quiet
+  compose config --format json | jq -e --arg project "$project" --arg root "$root" --arg mode "$mode" \
+    --arg db "$database" --arg image "$image" --arg password "$password" --arg root_password "$root_password" \
+    --arg rails_password "$rails_password" --arg owner "$owner" '
+    def keys_are($keys): keys == ($keys | sort);
+    .name == $project and
+    (.services | keys_are(["app", "db"])) and
+    (.networks | keys_are(["database"])) and
+    (.networks.database | .name == ($project + "_database") and .driver == "bridge" and .labels == {"local.memo.owner": $owner} and (.external // false | not)) and
+    (.volumes | keys_are(["mysql-data"])) and
+    (.volumes["mysql-data"] | .name == ($project + "_mysql-data") and (.external // false | not) and .driver_opts == null and
+      .labels == {"local.memo.owner": $owner}) and
+    (.secrets | keys_are(["db_password", "db_root_password", "rails_password"])) and
+    ([.secrets.db_password.file, .secrets.db_root_password.file, .secrets.rails_password.file] == [$password, $root_password, $rails_password]) and
+    (all(.secrets[]; (.external // false | not) and .environment == null)) and
+    (all(.services[]; (.networks | keys_are(["database"])) and .network_mode == null and
+      (.privileged // false | not) and .env_file == null and .configs == null)) and
+    (.services.db | .image == "docker.io/library/mysql:8.4.13.1@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5" and
+      .environment == {MYSQL_DATABASE: $db, MYSQL_USER: $db, MYSQL_PASSWORD_FILE: "/run/secrets/db_password", MYSQL_ROOT_PASSWORD_FILE: "/run/secrets/db_root_password"} and
+      ([.secrets[].source] | sort) == ["db_password", "db_root_password"] and
+      (.volumes | length) == 1 and (.volumes[0] | .type == "volume" and .source == "mysql-data" and .target == "/var/lib/mysql") and
+      ((.ports // []) | length) == 0) and
+    (.services.app | .image == $image and .build.context == $root and .build.target == "app" and
+      .environment == ({RAILS_ENV: $mode, MEMO_DATABASE: $db, MEMO_DB_USER: $db} +
+        (if $mode == "development" then {MEMO_EXPECTED_UUID: ""} else {} end)) and
+      ([.secrets[].source] == ["rails_password"]) and .depends_on.db.condition == "service_healthy" and
+      ((.volumes // []) | length) == 0 and .entrypoint == null and
+      (if $mode == "development" then
+        .command == ["bin/rails", "server", "-b", "0.0.0.0", "-p", "3000"] and (.ports | length) == 1 and
+        (.ports[0] | .host_ip == "127.0.0.1" and (.published | tostring) == "3000" and .target == 3000 and .protocol == "tcp")
+      else ((.ports // []) | length) == 0 and .command == null end))' >/dev/null || fail 'The resolved Compose configuration violates the environment isolation rules.'
+}
+
+verify_ownership() {
+  local resource name label present ids id
+  ids=$(docker_local ps -aq --filter "label=com.docker.compose.project=$project")
+  for id in $ids; do
+    docker_local container inspect "$id" | jq -e --arg project "$project" --arg root "$root" '
+      .[0].Config.Labels | .["com.docker.compose.project"] == $project and
+      .["com.docker.compose.project.working_dir"] == $root and
+      (.["com.docker.compose.service"] == "app" or .["com.docker.compose.service"] == "db")' >/dev/null ||
+      fail 'An existing Compose container does not belong to this worktree.'
+  done
+  for resource in network volume; do
+    if [[ "$resource" == network ]]; then label=database; else label=mysql-data; fi
+    name="${project}_$label"
+    present=$(docker_local "$resource" ls --filter "name=^${name}$" --format '{{.Name}}')
+    [[ -n "$present" ]] || continue
+    docker_local "$resource" inspect "$name" | jq -e --arg project "$project" --arg owner "$owner" \
+      --arg label "com.docker.compose.$resource" --arg logical "$label" '
+      .[0].Labels | .["com.docker.compose.project"] == $project and .[$label] == $logical and .["local.memo.owner"] == $owner' >/dev/null ||
+      fail "Existing $resource $name is not owned by this Compose project."
+  done
+}
+
+run_sql() {
+  compose exec -T db sh -ec 'MYSQL_PWD="$(cat /run/secrets/db_password)" mysql \
+    --protocol=TCP --host=127.0.0.1 --port=3306 --connect-timeout=3 --user="$MYSQL_USER" \
+    --database="$MYSQL_DATABASE" --batch --skip-column-names --execute="$1"' sh "$1"
+}
+
+start_db() {
+  compose up -d --wait --wait-timeout 120 db
+  local id members member
+  id=$(compose ps -q db)
+  [[ -n "$id" ]] || fail 'No running database container was selected.'
+  verify_ownership
+  docker_local container inspect "$id" | jq -e --arg network "${project}_database" --arg volume "${project}_mysql-data" '
+    .[0] | .State.Health.Status == "healthy" and (.NetworkSettings.Networks | keys) == [$network] and
+      ([.Mounts[] | select(.Destination == "/var/lib/mysql") | [.Type,.Name]] == [["volume", $volume]]) and
+      ((.HostConfig.PortBindings // {}) | length) == 0' >/dev/null || fail 'The deployed database network, storage or ports do not match the configuration.'
+  members=$(docker_local network inspect "${project}_database" --format '{{range $id, $value := .Containers}}{{$id}}{{println}}{{end}}')
+  for member in $members; do
+    docker_local container inspect "$member" --format '{{index .Config.Labels "com.docker.compose.project"}} {{index .Config.Labels "com.docker.compose.project.working_dir"}}' |
+      grep -Fx "$project $root" >/dev/null || fail 'An unrelated container is attached to the database network.'
+  done
+}
+
+destroy_project() {
+  local filter present path
+  compose down --volumes --remove-orphans
+  present=$(docker_local image ls -q "$image")
+  if [[ -n "$present" ]]; then docker_local image rm "$image"; fi
+  for filter in "label=com.docker.compose.project=$project" "name=^/${project}-"; do
+    present=$(docker_local ps -aq --filter "$filter")
+    [[ -z "$present" ]] || fail 'A container of the project remains; the state directory was kept.'
+  done
+  present=$(docker_local network ls --filter "name=^${project}_database$" --format '{{.Name}}')
+  [[ -z "$present" ]] || fail 'The project network remains; the state directory was kept.'
+  present=$(docker_local volume ls --filter "name=^${project}_mysql-data$" --format '{{.Name}}')
+  [[ -z "$present" ]] || fail 'The project volume remains; the state directory was kept.'
+  present=$(docker_local image ls -q "$image")
+  [[ -z "$present" ]] || fail 'The project image remains; the state directory was kept.'
+  # Docker side is empty. Remove the state directory by name, never recursively or forcibly.
+  [[ -d "$state" && ! -L "$state" ]] || fail 'The state directory is not a plain directory.'
+  # Inspect every entry (dot files included) before removing any: one unknown name, symbolic link or
+  # non-regular file stops the run with the credentials still in place, so it can be inspected and rerun.
+  for path in "$state"/* "$state"/.[!.]* "$state"/..?*; do
+    [[ -e "$path" || -L "$path" ]] || continue
+    case "${path##*/}" in
+      db-password|root-password|worktree|owner|wrong-rails-password|compose.*) ;;
+      *) fail "Unexpected entry in the state directory; nothing was removed: $path" ;;
+    esac
+    if [[ -L "$path" ]]; then fail "Refusing to remove a symbolic link; nothing was removed: $path"; fi
+    if [[ ! -f "$path" ]]; then fail "Refusing to remove a non-regular file; nothing was removed: $path"; fi
+  done
+  # Remove by name, never forcibly. Each entry must pass the same name and type test again right before it is removed,
+  # so a file added after the inspection above is not removed: the run stops at this test or at rmdir, the state directory is kept, and the files already removed stay removed.
+  for path in "$state"/*; do
+    [[ -e "$path" || -L "$path" ]] || continue
+    case "${path##*/}" in
+      db-password|root-password|worktree|owner|wrong-rails-password|compose.*) ;;
+      *) fail "Unexpected entry appeared in the state directory; it was not removed: $path" ;;
+    esac
+    if [[ -L "$path" || ! -f "$path" ]]; then fail "Refusing to remove a symbolic link or non-regular file: $path"; fi
+    rm -- "$path"
+  done
+  rmdir -- "$state"
+}
+
+# Rewrites Gemfile.lock after Gemfile changes (reaches rubygems.org). No container, volume or Compose project is used:
+# the Dockerfile stage lock runs bundle lock, and the stage lock-out holds only that file, which buildx writes to a temporary directory outside the worktree.
+lock_gemfile() {
+  local out entry problem=
+  out=$(mktemp -d "${TMPDIR:-/tmp}/memo-lock.XXXXXXXX")
+  out=$(cd -- "$out" && pwd -P)
+  case "$out/" in "$root/"*) rmdir -- "$out"; fail 'The export directory must be outside the worktree.' ;; esac
+  docker_local buildx build --target lock-out --output "type=local,dest=$out" "$root" || problem='The lock-out build failed.'
+  if [[ -z "$problem" ]]; then
+    for entry in "$out"/* "$out"/.[!.]* "$out"/..?*; do
+      [[ -e "$entry" || -L "$entry" ]] || continue
+      [[ "${entry##*/}" == Gemfile.lock && -f "$entry" && ! -L "$entry" ]] || problem="Unexpected entry in the export: ${entry##*/}"
+    done
+  fi
+  if [[ -z "$problem" ]]; then
+    if [[ ! -s "$out/Gemfile.lock" ]] || ! grep -qx 'DEPENDENCIES' "$out/Gemfile.lock" || ! grep -qx 'BUNDLED WITH' "$out/Gemfile.lock"; then
+      problem='The exported Gemfile.lock is empty or is not a Gemfile.lock.'
+    elif [[ -L "$root/Gemfile.lock" ]]; then
+      problem='Gemfile.lock in the worktree is a symbolic link.'
+    else
+      cp -- "$out/Gemfile.lock" "$root/Gemfile.lock" || problem='Copying Gemfile.lock to the worktree failed.'
+    fi
+  fi
+  # Remove by name, never recursively or forcibly. A directory that still holds something unknown is kept and reported.
+  if [[ -f "$out/Gemfile.lock" && ! -L "$out/Gemfile.lock" ]]; then rm -- "$out/Gemfile.lock"; fi
+  rmdir -- "$out" || problem="${problem:-The temporary directory could not be removed.} It was kept: $out"
+  [[ -z "$problem" ]] || fail "$problem"
+}
+
+verify_config
+if [[ "$action" == validate ]]; then exit 0; fi
+verify_ownership
+case "$action" in
+  build) compose build app; exit ;;
+  status) compose ps; exit ;;
+  down) compose down; exit ;;
+  dockercheck) docker_local build --check "$root"; exit ;;
+  lock) lock_gemfile; exit ;;
+  destroy) destroy_project; exit ;;
+esac
+start_db
+case "$action" in
+  db) exit ;;
+  sql) run_sql "$1"; exit ;;
+esac
+uuid=$(run_sql 'SELECT @@server_uuid')
+[[ "$uuid" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || fail 'The database server did not return a valid UUID.'
+uuid=${expected_override:-$uuid}
+
+case "$action" in
+  start) compose up -d --wait --wait-timeout 35 --no-deps app ;;
+  prepare) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bin/rails db:prepare ;;
+  migrate) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bin/rails db:migrate ;;
+  # The actions that have a step in config/ci.rb (bin/ci) run the same command as that step. Change both together.
+  # audit reads the advisory database pinned in the Dockerfile (ADVISORY_DB_COMMIT); it does not use the network.
+  test) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bin/rails test ;;
+  lint) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bin/rubocop ;;
+  security) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bundle exec brakeman --quiet --no-pager --exit-on-warn --exit-on-error ;;
+  audit) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bin/bundler-audit check ;;
+  freshness) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bin/brakeman --ensure-latest 14 --quiet --no-pager --no-exit-on-warn ;;
+  dbcheck) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bin/rails active_record_doctor ;;
+  # schemacheck empties the test database (db:purge) and rebuilds it from all migrations. It stops unless it runs in the test environment on memo_test. migrate and migrate:redo rewrite db/schema.rb inside the
+  # container only (not in the worktree), so the committed file is saved first and compared with the rewritten one.
+  # db:migrate loads db/schema.rb instead of running the migrations when the database has no migration records, so step 3 moves the file aside first.
+  # It must stay the last step of bin/ci.
+  schemacheck) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bash -c 'set -eu
+test "${RAILS_ENV:-}:${MEMO_DATABASE:-}" = "test:memo_test" || { echo "schemacheck runs only in the test environment on memo_test"; exit 1; }
+echo "== schemacheck 0: save the committed db/schema.rb"
+test -f db/schema.rb || { echo "db/schema.rb does not exist"; exit 1; }
+cp db/schema.rb /tmp/schema.orig.rb
+echo "== schemacheck 1: db:purge (drop and recreate the test database)"
+bin/rails db:purge
+echo "== schemacheck 2: check that the test database is empty"
+bin/rails runner "abort(\"the test database is not empty\") unless ActiveRecord::Base.lease_connection.tables.empty?"
+echo "== schemacheck 3: move db/schema.rb aside, then db:migrate (all migrations)"
+mv db/schema.rb /tmp/schema.moved.rb
+bin/rails db:migrate
+echo "== schemacheck 4: db/schema.rb written by migrate vs the committed one"
+diff -u /tmp/schema.orig.rb db/schema.rb
+echo "== schemacheck 5: db:migrate:redo"
+bin/rails db:migrate:redo
+echo "== schemacheck 6: db/schema.rb written by redo vs the committed one"
+diff -u /tmp/schema.orig.rb db/schema.rb
+echo "== schemacheck: OK"' ;;
+  # ci runs config/ci.rb as a whole. Only checks whose result depends on the change alone go there (not freshness).
+  ci) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bin/ci ;;
+  runner) compose run --rm --no-deps -e MEMO_EXPECTED_UUID="$uuid" app bin/rails runner "$1" ;;
+esac

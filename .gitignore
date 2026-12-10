@@ -1,0 +1,24 @@
+/.bundle
+/.env*
+/.memo-docker
+/config/master.key
+/config/credentials/*.key
+/log/*
+!/log/.keep
+/tmp/*
+!/tmp/.keep
+!/tmp/pids/
+/tmp/pids/*
+!/tmp/pids/.keep
+/storage/*
+!/storage/.keep
+/public/assets
+
+# 秘匿値をコミットしないため、.env で始まるファイルはすべて除外する（AGENTS.md の「秘匿値と個人情報」）。
+# 例外は、変数の名前だけを書く .env.example だけ（値は書かない）。
+.env*
+!.env.example
+# Claude Code の手元だけの設定（許可の設定などを含むため、共有しない）。
+.claude/settings.local.json
+# ブラウザ操作の道具が作業場所に書く出力（共有しない）。
+.playwright-mcp/

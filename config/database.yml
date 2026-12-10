@@ -1,0 +1,10 @@
+<%= ENV.fetch("RAILS_ENV") %>:
+  adapter: mysql2
+  encoding: utf8mb4
+  host: db
+  port: 3306
+  database: <%= ENV.fetch("MEMO_DATABASE").to_json %>
+  username: <%= ENV.fetch("MEMO_DB_USER").to_json %>
+  password: <%= File.read("/run/secrets/rails_password").delete_suffix("\n").to_json %>
+  pool: <%= Integer(ENV.fetch("RAILS_MAX_THREADS", "5")) %>
+  connect_timeout: 5

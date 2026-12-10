@@ -1,0 +1,11 @@
+<%= link_to "メモ一覧に戻る", memos_path, class: "back-link" %>
+<article class="panel memo-detail">
+  <h1 class="memo-title"><%= memo.title %></h1>
+  <% unless memo.body.nil? || memo.body.empty? %>
+    <p class="memo-body"><%= memo.body %></p>
+  <% end %>
+  <div class="detail-actions">
+    <%= link_to "編集する", edit_memo_path(memo), class: "button button-secondary" %>
+    <%= link_to "削除する", delete_confirmation_memo_path(memo), class: "button button-delete-link" %>
+  </div>
+</article>
