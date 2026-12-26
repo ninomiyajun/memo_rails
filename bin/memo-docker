@@ -101,7 +101,7 @@ verify_config() {
   compose config --format json | jq -e --arg project "$project" --arg root "$root" --arg mode "$mode" \
     --arg db "$database" --arg image "$image" --arg password "$password" --arg root_password "$root_password" \
     --arg rails_password "$rails_password" --arg owner "$owner" '
-    def keys_are($keys): keys == ($keys | sort);
+    def keys_are($expected): keys == ($expected | sort);
     .name == $project and
     (.services | keys_are(["app", "db"])) and
     (.networks | keys_are(["database"])) and

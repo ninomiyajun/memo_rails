@@ -81,11 +81,12 @@
 | スキーマの整合（schemacheck。試験用 DB を作り直し、マイグレーションの全件と `migrate:redo` の結果を `db/schema.rb` と突き合わせる。事前に要るのは `build` だけ。食い違いや戻せないマイグレーションがあると非ゼロ） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> schemacheck` |
 | Brakeman の版の確認（新版の公開から 14 日を過ぎても古いと終了コード 5。rubygems.org へ通信し、結果が時間で変わるので、言語の検査の全部には含めない） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> freshness` |
 | Dockerfile の検査（`docker build --check`。コンテナも DB も起動せず、イメージも作らない） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> dockercheck` |
+| Compose の構成照合の回帰試験（ホストの Bash 3.2 と jq を使い、Docker の応答は試験用のスクリプトで返す） | `bash test/bin/memo-docker.test.sh` |
 | 文書（必須のファイル、CLAUDE.md、地図、リンク、目録、行数、ARCHITECTURE.md に書いたパス、計画の必須の節、受け入れ確認の記録、製品の仕様の目録と状態、古い計画、検査の由来の記録、写しの中身） | `bash scripts/harness/check-docs.sh` |
 | 文書の検査の試験（`check-docs.sh` の検査と設定、追加の検査の口の試験） | `bash scripts/harness/check-docs.test.sh` |
 | 早期通知と定期の走査の試験 | `bash scripts/harness/notify.test.sh` と `bash scripts/harness/drift-scan.test.sh` |
 
-検査はイメージにコピーしたコードに対して走るので、コードを変えたら検査の前に `build` をし直す。実行の手順と、検査が失敗することを
+イメージ内で動く検査は、コードを変えたら実行する前に `build` をし直す。実行の手順と、検査が失敗することを
 確かめる手順（意図した違反の入れ方）、使い捨てプロジェクトの片付けは、文書の地図の `.claude/skills/memo-checks/SKILL.md` にある
 （検査の一覧はこの表が正本で、手順書には同じ表を書かない）。
 
