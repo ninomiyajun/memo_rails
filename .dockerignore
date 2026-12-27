@@ -1,11 +1,5 @@
 .git
 .git/**
-.env*
-**/.env*
-.memo-docker
-**/.memo-docker
-config/master.key
-config/credentials/*.key
 .bundle
 log/*
 tmp/*
@@ -13,3 +7,20 @@ tmp/*
 !tmp/.keep
 storage/*
 !storage/.keep
+/node_modules
+/public/assets
+
+.memo-docker
+**/.memo-docker
+# Secrets. bin/app-docker stops the build when one of these lines is missing or when a line
+# that contains ! (other than for a .keep file) comes after them. Add your own lines above.
+.env*
+**/.env*
+config/master.key
+config/credentials/*.key
+**/*.key
+**/*.pem
+/.kamal
+/.npmrc
+/.claude/settings.local.json
+/config/deploy*.yml

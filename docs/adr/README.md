@@ -22,3 +22,4 @@ ADR を足したら、この表に行を足す（`bash scripts/harness/check-doc
 | [0001](0001-check-entry-points.md) | 検査の入口の分け方 | 採用 |
 | [0002](0002-destroy-boundary.md) | 使い捨てプロジェクトの片付け（destroy）の境界と順序 | 採用 |
 | [0003](0003-lock-schema-advisory-db-route.md) | Gemfile.lock と db/schema.rb を取り出す経路、脆弱性データベースの渡し方（第 2 段で実装） | 採用 |
+| [0004](0004-adopt-rails-docker.md) | Docker の操作に共通部品 rails-docker を採用する | 採用 |

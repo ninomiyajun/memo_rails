@@ -16,7 +16,7 @@
 ## コードから推測できない決定
 
 - 作業ツリーごとに固有の Docker プロジェクト名を使い、MySQL の資格情報と再起動に必要な状態を作業ツリーの外に置きます。確認には合成メモを使います。起動と停止は文書の地図の「アプリの起動の手順」に従います。
-- `Gemfile` に gem を足す・外す・更新したら、`bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> lock` で `Gemfile.lock` を更新する（rubygems.org へ通信する。コンテナも DB も起動しない。手順は `.claude/skills/memo-checks/SKILL.md` の 6.2）。
+- `Gemfile` に gem を足す・外す・更新したら、`bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> lock` で `Gemfile.lock` を更新する（rubygems.org へ通信する。コンテナも DB も起動しない。手順は `.claude/skills/memo-checks/SKILL.md` の 6.2）。
 - マイグレーションを足したり変えたりしたら、`db/schema.rb` を `runner` の標準出力から受け取り直す（手順は `.claude/skills/memo-checks/SKILL.md` の 6.6）。マイグレーションは空の DB から全件を流せるように保つ（流せなくなったら、古いマイグレーションをまとめ直すかどうかは利用者に諮る）。
 
 ## 秘匿値と個人情報（必須）
@@ -29,10 +29,10 @@
 ## 破壊的な Docker 操作（必須）
 
 - 素の `docker` / `docker compose` の `rm`・`volume rm`・`prune`・`down -v`（`--volumes` を含む。ボリュームを消す指定は、どの書き方でも
-  実行しない）と、イメージの削除（`docker image rm`・`docker rmi`・`docker image remove`）は実行しない。実行は `bin/memo-docker` の入口に限る
+  実行しない）と、イメージの削除（`docker image rm`・`docker rmi`・`docker image remove`）は実行しない。実行は `bash bin/app-docker` の入口に限る
   （使い捨てのプロジェクトの片付け `destroy` が、入口の中でイメージを消すのは、この決まりが認める）。MySQL の実データのボリュームを消さないための決まりである。
-- 使い捨てのプロジェクト（名前が `-neg-test` で終わるもの）の片付けは、`bin/memo-docker` の `destroy` を使う。使い方は
-  `.claude/skills/memo-checks/SKILL.md` にある。
+- 使い捨てのプロジェクト（名前が `-neg-test` で終わるもの）の片付けは、`bash bin/app-docker` の `destroy` を使う。使い方は
+  `.claude/skills/memo-checks/SKILL.md` にある。入口が表示した削除のコマンドは実行せず、対象と理由を利用者に伝える。
 - `.claude/settings.json` の拒否の設定は補助である。コマンドの文字列に一致させる方式なので、止まらない書き方がある。
   - 試験の範囲: 2026-12-10 に、今の 39 本の規則を実機で 1 回試した（Claude Code 2.1.336。入れ子の `claude -p` を `--setting-sources project` で
     起動し、作業ツリーの設定と同じ内容の写しをプロジェクトの設定として読ませた）。docker は引数を記録するだけの偽物で、本物の Docker には
@@ -71,17 +71,16 @@
 
 | 何を確かめるか | コマンド |
 |---|---|
-| 言語の検査の全部（`config/ci.rb` の段の順に、lint・セキュリティ・依存の脆弱性・スキーマとモデルの整合・試験・スキーマの整合（試験用 DB を作り直す）。型は無い。文書の検査とハーネスの試験、Brakeman の版の確認、Dockerfile の検査は含まない。事前に `build` と `prepare` が要る。失敗した段の名前が出る） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> ci` |
-| lint（RuboCop。Lint・Security・Rails の分類と、テストコードの規約 Minitest を含む） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> lint` |
+| 言語の検査の全部（`config/ci.rb` の段の順に、lint・セキュリティ・依存の脆弱性・スキーマとモデルの整合・試験・スキーマの整合（試験用 DB を作り直す）。型は無い。文書の検査とハーネスの試験、Brakeman の版の確認、Dockerfile の検査は含まない。事前に `build` と `prepare` が要る。失敗した段の名前が出る） | `bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> ci` |
+| lint（RuboCop。Lint・Security・Rails の分類と、テストコードの規約 Minitest を含む） | `bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> lint` |
 | 型 | なし |
-| 試験 | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> test` |
-| セキュリティの静的検査（Brakeman。警告があると終了コード 3） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> security` |
-| 依存の脆弱性（bundler-audit。イメージに固定したデータベースのコミットで判定し、実行時の通信は無い。脆弱性があると終了コード 1） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> audit` |
-| スキーマとモデルの整合（Active Record Doctor。テーブル定義とモデルの食い違いを DB を見て検査する。事前に `build` と `prepare` が要る。指摘があると終了コード 1） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> dbcheck` |
-| スキーマの整合（schemacheck。試験用 DB を作り直し、マイグレーションの全件と `migrate:redo` の結果を `db/schema.rb` と突き合わせる。事前に要るのは `build` だけ。食い違いや戻せないマイグレーションがあると非ゼロ） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> schemacheck` |
-| Brakeman の版の確認（新版の公開から 14 日を過ぎても古いと終了コード 5。rubygems.org へ通信し、結果が時間で変わるので、言語の検査の全部には含めない） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> freshness` |
-| Dockerfile の検査（`docker build --check`。コンテナも DB も起動せず、イメージも作らない） | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> dockercheck` |
-| Compose の構成照合の回帰試験（ホストの Bash 3.2 と jq を使い、Docker の応答は試験用のスクリプトで返す） | `bash test/bin/memo-docker.test.sh` |
+| 試験 | `bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> test` |
+| セキュリティの静的検査（Brakeman。警告があると終了コード 3） | `bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> security` |
+| 依存の脆弱性（bundler-audit。イメージに固定したデータベースのコミットで判定し、実行時の通信は無い。脆弱性があると終了コード 1） | `bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> audit` |
+| スキーマとモデルの整合（Active Record Doctor。テーブル定義とモデルの食い違いを DB を見て検査する。事前に `build` と `prepare` が要る。指摘があると終了コード 1） | `bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> dbcheck` |
+| スキーマの整合（schemacheck。試験用 DB を作り直し、マイグレーションの全件と `migrate:redo` の結果を `db/schema.rb` と突き合わせる。事前に要るのは `build` だけ。食い違いや戻せないマイグレーションがあると非ゼロ） | `bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> schemacheck` |
+| Brakeman の版の確認（新版の公開から 14 日を過ぎても古いと終了コード 5。rubygems.org へ通信し、結果が時間で変わるので、言語の検査の全部には含めない） | `bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> freshness` |
+| Dockerfile の検査（`docker build --check`。コンテナも DB も起動せず、イメージも作らない） | `bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> dockercheck` |
 | 文書（必須のファイル、CLAUDE.md、地図、リンク、目録、行数、ARCHITECTURE.md に書いたパス、計画の必須の節、受け入れ確認の記録、製品の仕様の目録と状態、古い計画、検査の由来の記録、写しの中身） | `bash scripts/harness/check-docs.sh` |
 | 文書の検査の試験（`check-docs.sh` の検査と設定、追加の検査の口の試験） | `bash scripts/harness/check-docs.test.sh` |
 | 早期通知と定期の走査の試験 | `bash scripts/harness/notify.test.sh` と `bash scripts/harness/drift-scan.test.sh` |
@@ -105,6 +104,7 @@
 | 計画の書式 | `docs/PLANS.md` | 計画を書くとき、計画を読むとき |
 | 画面の固定見本 | `docs/design-samples/solo-note-approved/` | 撮り直した見本とのつながりを確かめるとき（照合の元。実装の画面の照合の相手は下の撮り直した見本） |
 | 画面の固定見本（撮り直し。V5 の照合の相手） | `docs/design-samples/solo-note-rerendered-2026-12-10/` | 実装の画面を違いを許さずに照合するとき、OS や Chrome の版が変わって撮り直すとき |
+| 開発環境の定義（Docker） | `compose.yaml` | 開発環境を変えるとき（開発用の公開設定は `compose.development.yaml`、イメージは `Dockerfile` に書く） |
 | アプリの起動の手順 | `.claude/skills/run-memo-app/SKILL.md` | アプリを起動して画面を確かめるとき（受け入れ確認を含む） |
 | 検査の入口と違反の確かめ方の手順書 | `.claude/skills/memo-checks/SKILL.md` | 検査を実行するとき、検査を足すとき、意図した違反で検査を確かめるとき、使い捨てプロジェクトを片付けるとき |
 | 進行中の計画 | `docs/exec-plans/active/` | 作業を再開するとき |

@@ -4,9 +4,10 @@ services:
       - '127.0.0.1:3000:3000'
     command: ["bin/rails", "server", "-b", "0.0.0.0", "-p", "3000"]
     environment:
-      MEMO_EXPECTED_UUID: ${MEMO_EXPECTED_UUID:-}
+      APP_EXPECTED_UUID: ${APP_EXPECTED_UUID:-}
     healthcheck:
       test: ["CMD", "ruby", "-rnet/http", "-e", "exit(Net::HTTP.get_response(URI('http://127.0.0.1:3000/up')).code == '200' ? 0 : 1)"]
       interval: 2s
       timeout: 3s
       retries: 10
+      start_period: 60s

@@ -1,23 +1,25 @@
 services:
   db:
     image: docker.io/library/mysql:8.4.13.1@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+    command: ["--skip-log-bin"]
+    labels:
+      local.app.owner: ${APP_OWNER:?}
     environment:
-      MYSQL_DATABASE: ${MEMO_DATABASE:?}
-      MYSQL_USER: ${MEMO_DB_USER:?}
-      MYSQL_PASSWORD_FILE: /run/secrets/db_password
-      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/db_root_password
+      MYSQL_DATABASE: ${APP_DATABASE:?}
+      MYSQL_USER: ${APP_DB_USER:?}
     secrets:
       - db_password
-      - db_root_password
     volumes:
       - mysql-data:/var/lib/mysql
     networks:
       - database
     healthcheck:
       test:
-        - CMD-SHELL
+        - CMD
+        - bash
+        - -c
         - >-
-          result=$$(MYSQL_PWD="$$(cat /run/secrets/db_password)" mysql
+          result=$$(mysql --defaults-extra-file=<(printf '[client]\npassword="%s"\n' "$$(cat /run/secrets/db_password)")
           --protocol=TCP --host=127.0.0.1 --port=3306 --connect-timeout=3
           --user="$$MYSQL_USER" --database="$$MYSQL_DATABASE" --batch --skip-column-names
           --execute='SELECT 1, DATABASE(), CURRENT_USER()' 2>/dev/null) &&
@@ -27,14 +29,13 @@ services:
       retries: 45
       start_period: 10s
   app:
-    image: ${MEMO_APP_IMAGE:?}
-    build:
-      context: .
-      target: app
+    image: ${APP_IMAGE:?}
+    labels:
+      local.app.owner: ${APP_OWNER:?}
     environment:
-      RAILS_ENV: ${MEMO_RAILS_ENV:?}
-      MEMO_DATABASE: ${MEMO_DATABASE:?}
-      MEMO_DB_USER: ${MEMO_DB_USER:?}
+      RAILS_ENV: ${APP_RAILS_ENV:?}
+      APP_DATABASE: ${APP_DATABASE:?}
+      APP_DB_USER: ${APP_DB_USER:?}
     depends_on:
       db:
         condition: service_healthy
@@ -43,18 +44,17 @@ services:
     networks:
       - database
 volumes:
+  # Created and initialized once by bin/app-docker. Compose must neither create nor remove it.
   mysql-data:
-    labels:
-      local.memo.owner: ${MEMO_OWNER:?}
+    name: ${COMPOSE_PROJECT_NAME:?}_mysql-data
+    external: true
 networks:
   database:
     driver: bridge
     labels:
-      local.memo.owner: ${MEMO_OWNER:?}
+      local.app.owner: ${APP_OWNER:?}
 secrets:
   db_password:
-    file: ${MEMO_DB_PASSWORD_FILE:?}
-  db_root_password:
-    file: ${MEMO_DB_ROOT_PASSWORD_FILE:?}
+    file: ${APP_DB_PASSWORD_FILE:?}
   rails_password:
-    file: ${MEMO_RAILS_PASSWORD_FILE:?}
+    file: ${APP_RAILS_PASSWORD_FILE:?}
