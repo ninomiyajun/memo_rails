@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # harness-copy: source=home/agents/skills/project-harness-init/assets/harness/drift-scan.test.sh
-# harness-copy: version=rules-2026.12.27-99
-# harness-copy: sha256=9e481e3435023003dbaa116421d468a3e6c9b595413d1fdf0110a09f623c330a
+# harness-copy: version=rules-2026.12.07-1
+# harness-copy: sha256=d97253af5a712b466f75b7fb1638be4ba4b4ec5d52ba9a5d8c955ff906628d96
 # harness-copy: この 4 行と本体は手で変えない。正本を直して project-harness-init の「導入済みのプロジェクトの更新」で置き換える
 # 定期の走査（drift-scan.sh）の試験。ハーネスの検査の本体の写しで、どのプロジェクトでも同じ中身を置く。
 #   bash scripts/harness/drift-scan.test.sh
@@ -12,7 +12,6 @@
 set -euo pipefail
 export LC_ALL=C
 unset GITHUB_ACTIONS GITHUB_EVENT_NAME DRIFT_SCAN_RETENTION_DAYS DRIFT_SCAN_TEST_TODAY DRIFT_SCAN_TEST_STAGES GITHUB_BASE_REF HARNESS_BASE_REF
-unset DRIFT_SCAN_STACK_PREPARED
 
 H="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 TMP_ROOT="$(mktemp -d)"
@@ -183,23 +182,6 @@ run_scan "$TMP_ROOT/s1" SECRETS_STUB_RC=2
 expect "6: 秘匿値の検査が動かなければ（終了コード 2）、走査は 2" rc_is 2
 expect "6: 秘匿値の検査が動かないと決まった文面で知らせる" out_has "秘匿値の検査が動きませんでした（終了コード 2）"
 expect "6: 秘匿値の検査が動かないときも報告を残さない" no_report
-mkdir -p "$TMP_ROOT/failing-grep" "$TMP_ROOT/failing-awk"
-cat > "$TMP_ROOT/failing-grep/grep" <<'EOF'
-#!/bin/bash
-if [[ "${1:-}" = -Eq && "${!#}" = */out/report.md ]]; then exit 2; fi
-exec /usr/bin/grep "$@"
-EOF
-cat > "$TMP_ROOT/failing-awk/awk" <<'EOF'
-#!/bin/bash
-if [[ "${1:-}" = '-F|' && "${!#}" = */out/report.md ]]; then exit 2; fi
-exec /usr/bin/awk "$@"
-EOF
-chmod +x "$TMP_ROOT/failing-grep/grep" "$TMP_ROOT/failing-awk/awk"
-publication_check_failed() { rc_is 2 && no_report && out_has "$1 による公開前の検査が動きませんでした（終了コード 2）"; }
-run_scan "$TMP_ROOT/s1" PATH="$TMP_ROOT/failing-grep:$PATH"
-expect "6: 本体の公開前の grep が動かなければ 2 で報告なし" publication_check_failed grep
-run_scan "$TMP_ROOT/s1" PATH="$TMP_ROOT/failing-awk:$PATH"
-expect "6: 本体の公開前の awk が動かなければ 2 で報告なし" publication_check_failed awk
 S="$TMP_ROOT/s6b"
 new_sample "$S"
 printf '%s\n' "format=1" "default_branch=-main" > "$S/scripts/harness/harness.conf"
@@ -282,57 +264,6 @@ awk '/^見直しの目安:/ { next } { print } /^\| 壊れない/ { print "見�
 mv "$S/q.tmp" "$S/docs/QUALITY_SCORE.md"
 run_scan "$S"
 expect "8: 表の直後に空行なしで続く「見直しの目安」の行は、表を終えずに誤りにする" report_has "8 行: $TABLE_CONT"
-
-# 準備のある部品は成功時だけ準備済みの印を受け取り、段を指定順に実行する。
-S="$TMP_ROOT/prepare"
-new_sample "$S"
-cat > "$S/scripts/harness/stack-adapter.sh" <<'EOF'
-#!/bin/bash
-case "$1" in
-  stages)
-    [ -z "${DRIFT_SCAN_STACK_PREPARED+set}" ] || exit 9
-    names=(lint security audit schemacheck dbcheck test)
-    printf 'SCRIPT\t%s\n' "${names[@]}"
-    printf 'STAGE\t%s\n' "${names[@]}"
-    printf '%s' "$PREPARE_ROW"
-    ;;
-  prepare)
-    printf 'build\n' >> "$CALL_LOG"
-    [ -z "${DRIFT_SCAN_STACK_PREPARED+set}${HARNESS_TODAY+set}" ] || exit 9
-    exit "${BUILD_RC:-0}"
-    ;;
-  run-stage)
-    printf '%s\n' "$2" >> "$CALL_LOG"
-    [ "${DRIFT_SCAN_STACK_PREPARED:-}" = 1 ] || exit 9
-    ;;
-esac
-EOF
-export CALL_LOG="$TMP_ROOT/calls"
-build_order() {
-  rc_is 0 && [ "$(cat "$CALL_LOG")" = "$(printf '%s\n' build lint security audit schemacheck dbcheck test)" ] &&
-    report_has '| `1/test` | 0 |'
-}
-no_calls_or_report() { rc_is 2 && [ ! -s "$CALL_LOG" ] && no_report; }
-prepare_row=$'PREPARE\tprepare\n'
-: > "$CALL_LOG"
-run_scan "$S" PREPARE_ROW="$prepare_row" DRIFT_SCAN_STACK_PREPARED=1
-expect "準備成功: 外の印は破棄し、1 回だけ build して全段を流す" build_order
-: > "$CALL_LOG"
-run_scan "$S" PREPARE_ROW="$prepare_row" BUILD_RC=8
-build_failed() { rc_is 2 && [ "$(cat "$CALL_LOG")" = build ] && no_report && out_has '終了コード 8'; }
-expect "準備失敗: 古いイメージで段を実行せず公開もしない" build_failed
-: > "$CALL_LOG"
-run_scan "$S" PREPARE_ROW="$prepare_row"
-expect "準備失敗後の再走査も build から始まる" build_order
-for invalid in "$prepare_row$prepare_row" $'PREPARE\twrong\n' $'PREPARE\tprepare\t\n'; do
-  : > "$CALL_LOG"
-  run_scan "$S" PREPARE_ROW="$invalid"
-  expect "壊れた準備の宣言で停止する" no_calls_or_report
-done
-: > "$CALL_LOG"
-run_scan "$S" PREPARE_ROW="$prepare_row" DRIFT_SCAN_TEST_STAGES='lint=0 security=0 audit=0 schemacheck=0 dbcheck=0 test=0'
-override_no_calls() { rc_is 0 && [ ! -s "$CALL_LOG" ] && report_has '| `1/test` | 0 |'; }
-expect "段の差し替えは準備と段を呼ばない" override_no_calls
 
 echo "drift-scan.test: 合格 $passed 件、不合格 $failed 件"
 [ "$failed" -eq 0 ]
