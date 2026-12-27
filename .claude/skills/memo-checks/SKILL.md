@@ -13,25 +13,22 @@ description: このプロジェクトの検査（lint・セキュリティ・依
 
 破壊的な Docker 操作の決まり（素の `docker` / `docker compose` の `rm`・`volume rm`・`prune`・`down -v`〔`--volumes` を含む。
 ボリュームを消す指定は、どの書き方でも実行しない〕と、イメージの削除〔`docker image rm`・`docker rmi`・`docker image remove`〕は実行しない）は
-`AGENTS.md` の「破壊的な Docker 操作」に従う。この手順書の片付けは、すべて `bin/memo-docker` の入口で行う
+`AGENTS.md` の「破壊的な Docker 操作」に従う。Docker 資源の片付けには `bash bin/app-docker` を使う
 （`destroy` が入口の中でイメージを消すのは、この決まりが認める）。
 
 ## 1. 前提
 
-- 試験用プロジェクトの名前は、末尾を `-test` にする（例 `memo-check-test`）。末尾が `-dev` の名前は、開発用の `start` の
-  名前なので使わない。イメージの名前は、名前の末尾の `-test` を `-app` に替えたもので決まる。同じ接頭辞の `-dev` の
-  プロジェクトと同じイメージ名になるので、同じ作業ツリーのコードを `build` したイメージを共有する。
-  動いている開発用のプロジェクトと同じ接頭辞（引き渡しの開発用の `memo-local-` など）は使わない。`build` が、開発用が
-  使っているイメージ（例 `memo-local-app`）を、今の作業ツリーのコードで上書きするため。
+- 試験用の名前は `-test`、片付けまで行う使い捨て環境の名前は `-neg-test` で終える（例 `memo-check-neg-test`）。
+  イメージは `<プロジェクト名>-app:latest` で、開発用イメージと分かれる。未使用の名前を選ぶ。
 - 状態ディレクトリ（MySQL の資格情報などを置く場所）は、作業ツリーの外にある、既存のディレクトリの絶対パスを選ぶ。文字は
   英数字と `_` `.` `/` `-` だけにする。`init` は、その下に `<試験プロジェクト名>` のディレクトリを作るだけなので、
-  選んだディレクトリは先に作っておく。同じ名前の `init` は、そのディレクトリが残っていると失敗する。
+  選んだディレクトリは先に作っておく。`init` は同じプロジェクトのコンテナ、ネットワーク、ボリュームと状態ディレクトリの有無を調べ、既にあれば失敗する。既存のアプリ用イメージの所有者は `build` で照合する。
 - 初回は、次の順に実行する。`<試験プロジェクト名>` と `<状態ディレクトリの絶対パス>` は、毎回同じ値を渡す。
 
 ```sh
-bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> init
-bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> build
-bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> prepare
+bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> init
+bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> build
+bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> prepare
 ```
 
 - 検査は、イメージにコピーしたコードに対して走る。コードを変えたら、検査の前に `build` をやり直す（変えたのに `build` を
@@ -44,7 +41,7 @@ bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの�
 動作の名前を表のコマンドの最後に置く。形はどれも次のとおり（表のコマンドと同じ）。
 
 ```sh
-bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> <動作>
+bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> <動作>
 ```
 
 各検査が何を確かめるか、事前に何が要るかは `AGENTS.md` の表にある。ここには、出力と終了コードの読み方だけを書く。
@@ -70,35 +67,43 @@ bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの�
 
 1. 複製の場所を、`/tmp` の下の、まだ無い新しいディレクトリに決める（例 `/tmp/memo-neg-copy`。以下 `<複製の絶対パス>`）。
    複製の状態ディレクトリも、`/tmp` の下の、まだ無い別のディレクトリに決める（例 `/tmp/memo-neg-state`。以下
-   `<複製の状態ディレクトリの絶対パス>`）。どちらも、文字は英数字と `_` `.` `/` `-` だけにする（`bin/memo-docker` の制限）。
+   `<複製の状態ディレクトリの絶対パス>`）。どちらも、文字は英数字と `_` `.` `/` `-` だけにする（`bin/app-docker` の制限）。
    状態ディレクトリは複製の外にする。
-2. 2 つのディレクトリを作り、作業ツリーを、`.git` を除いて複製へ写す（`<作業ツリーの絶対パス>` は、このリポジトリの
-   根の絶対パス。末尾に `/` を付ける）。`mkdir` は親のディレクトリを作らないので、決めた場所の親が無い
-   ときは先に作る（例 複製を `/tmp/memo-neg/copy` に置くなら、先に `/tmp/memo-neg` を作る）。
+2. 作業ツリーの根で 2 つのディレクトリを作り、複製に含めるパスの一覧を用意する。次の例は `git ls-files` で追跡済みのパスを列挙し、削除済みのパスとリンクを除いて通常のファイルだけを選ぶ。
 
-```sh
-mkdir <複製の絶対パス>
-mkdir <複製の状態ディレクトリの絶対パス>
-rsync -a --exclude .git <作業ツリーの絶対パス>/ <複製の絶対パス>/
-```
+   ```sh
+   copy_root=/tmp/memo-neg-copy
+   copy_state=/tmp/memo-neg-state
+   mkdir "$copy_root" "$copy_state" &&
+   copy_paths=$(mktemp /tmp/memo-neg-paths.XXXXXX) &&
+   git ls-files -z -- . |
+     perl -MCwd=abs_path,getcwd -0ne 'BEGIN { $root = getcwd() } chomp; print "$_\0" if -f $_ && abs_path($_) eq "$root/$_"' > "$copy_paths"
+   ```
 
-   コミットがある後は、複製を `git worktree add` で作ってもよい（`.git` を除いた写しの代わり。状態ディレクトリは
-   複製の外のまま）。その場合も、複製のプロジェクト名は `-neg-test` で終わる名前にし、Docker 側は `destroy` で片付ける。
-   複製の作業ツリーの片付けだけが変わる（4.2）。
+   必要な未追跡ファイルは、作業ツリー内の通常のファイルであることを 1 件ずつ確かめ、名前を指定して足す。次は追加例で、実際に必要なファイル名を指定する。
 
+   ```sh
+   printf '%s\0' bin/app-docker bin/app-docker-config.jq bin/app-entrypoint >> "$copy_paths"
+   ```
+
+   `tr '\000' '\n' < "$copy_paths"` で一覧を確認する。秘密や状態のファイルなど不要な追跡済みパスがあれば、`git ls-files` の `-- .` の後ろに `':(exclude)<除外するパス>'` を足して一覧を作り直し、必要な未追跡ファイルを足し直す。ビルドと検査に必要なファイルだけが揃ったら写す。
+
+   ```sh
+   rsync -a --from0 --files-from="$copy_paths" ./ "$copy_root/"
+   ```
+
+   コピーしたパスの一覧を保管し、片付け前の照合に使う。コミット済みの版を `git worktree add` で複製する場合も、状態ディレクトリは複製の外に置く。
 3. 複製に、確かめたい違反を 1 種類だけ入れる（3.2）。編集は、複製のファイルだけを対象にする。
-4. 複製のプロジェクト名は、末尾を `-neg-test` にする（例 `memo-neg-test`。イメージは `memo-neg-app`）。実環境の名前
-   （`memo-test`・`memo-dev` などと同じ接頭辞）を使うと、イメージ名が同じになり、実環境のイメージを違反入りのもので
-   上書きする。以下 `<複製のプロジェクト名>` と書く。
-5. 複製の `bin/memo-docker` を、絶対パスで呼ぶ（状態ディレクトリは、初期化した作業ツリーの根を覚えているので、
-   複製の検査は複製の `bin/memo-docker` で行う）。順は、`init`、`build`、`prepare`、検査、`destroy`。
+4. 複製には未使用の `-neg-test` の名前を使う（例 `memo-neg-test`。イメージは `memo-neg-test-app:latest`）。以下 `<複製のプロジェクト名>` と書く。
+5. 複製の `bin/app-docker` を、絶対パスで呼ぶ（状態ディレクトリは、初期化した作業ツリーの根を覚えているので、
+   複製の検査は複製の `bin/app-docker` で行う）。順は、`init`、`build`、`prepare`、検査、`destroy`。
 
 ```sh
-<複製の絶対パス>/bin/memo-docker test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> init
-<複製の絶対パス>/bin/memo-docker test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> build
-<複製の絶対パス>/bin/memo-docker test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> prepare
-<複製の絶対パス>/bin/memo-docker test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> <検査の動作>
-<複製の絶対パス>/bin/memo-docker test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> destroy
+bash "<複製の絶対パス>/bin/app-docker" test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> init
+bash "<複製の絶対パス>/bin/app-docker" test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> build
+bash "<複製の絶対パス>/bin/app-docker" test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> prepare
+bash "<複製の絶対パス>/bin/app-docker" test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> <検査の動作>
+bash "<複製の絶対パス>/bin/app-docker" test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> destroy
 ```
 
 - 先に、違反を入れる前の作業ツリー（または複製）で同じ検査が通ることを確かめておく。通らなければ、失敗の原因が違反だと
@@ -136,30 +141,13 @@ Memo.where("title = '#{params[:q]}'").to_a
 拒否される。名前の判定は Docker を呼ぶ前に行われる。
 
 ```sh
-<複製の絶対パス>/bin/memo-docker test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> destroy
+bash "<複製の絶対パス>/bin/app-docker" test <複製のプロジェクト名> <複製の状態ディレクトリの絶対パス> destroy
 ```
 
-- 消すもの: そのプロジェクトのコンテナ・ネットワーク・ボリューム、名前が `-neg-app` で終わるイメージ。Docker 側が 1 つも
-  残っていないことを確かめてから、状態ディレクトリの中のファイルを名前で消し、最後に空になったディレクトリを
-  `rmdir` で消す。Docker 側に 1 つでも残ると、状態ディレクトリは消さずに失敗して止まる（残ったものの持ち主を
-  確かめる手がかりを失わないため）。
-- 状態ディレクトリで消すファイルの名前: `db-password`・`root-password`・`worktree`・`owner`・`wrong-rails-password`
-  （`--probe-password` の接続の確認で、呼ぶ側が置くファイル）と、実行のたびに作られる一時ファイル `compose.*`。消す前に、
-  ドットで始まる名前を含むすべてのエントリを調べ、これ以外の名前、シンボリックリンク、通常でないファイルが 1 つでも
-  あれば、何も消さずに失敗する（資格情報も残る）。消す直前にも、各エントリに同じ名前と種類の判定をやり直し、確かめた後に
-  足されたファイルは消さずに失敗する。
-- 消さないもの: 複製の作業ツリー、状態ディレクトリを入れた親のディレクトリ（`<複製の状態ディレクトリの絶対パス>` 自体）、
-  拒否の確認に使った状態ディレクトリ。これらは、呼ぶ側が 4.2 で片付ける。
-- `destroy` が失敗したときは、失敗の文で、どの段で止まったかを見分ける。
-  - Docker 側の段（「…remains; the state directory was kept」など）で止まったときは、同じ入口をもう一度実行してよい
-    （残りの片付けが進む）。それでも残るときは、残ったものを報告し、素の `docker` で消さない。
-  - 状態ディレクトリを調べる段（「Unexpected entry in the state directory; nothing was removed」「Refusing to remove a
-    symbolic link; nothing was removed」など。何も消えていない）で止まったときは、もう一度実行しても同じ所で止まる。
-    `ls -A <複製の状態ディレクトリの絶対パス>/<複製のプロジェクト名>` で中身を見て、想定外のエントリの名前を報告し、消さずに止める。
-  - 状態ディレクトリを消す段（「Unexpected entry appeared in the state directory」「Refusing to remove a symbolic link or
-    non-regular file」、または `rmdir` の「Directory not empty」）で止まったときは、調べた後に中身が変わっている。既知のファイルの
-    一部はすでに消えていることがあり、もう一度実行すると資格情報の検査（「A project secret is missing…」など）で止まる。
-    同じ `ls -A` で中身を報告し、残りは利用者の判断を得てから名前を指定して片付ける。
+- 入口は状態の内容とイメージの所有者を照合し、そのプロジェクトのコンテナ・ネットワーク・ボリュームと `<プロジェクト名>-app:latest`、同じ所有印のタグなしイメージを片付ける。名前が `-neg-test` で終わらないと `destroy is only allowed for disposable projects whose names end in -neg-test.` と表示する。
+- 状態ディレクトリで認める名前は `db-password`、`root-password`、`worktree`、`owner`、`database.pending`、`database.ready`、`wrong-rails-password` と、8 文字の英数字を持つ `compose.*`（末尾なし、`.env` または `.tmp`）。Docker 側を片付けた後、入口が既知の通常ファイルを名前で消し、空になった状態ディレクトリを `rmdir` で消す。
+- `Unexpected entry in the state directory; it was not removed` や `Refusing to remove a symbolic link or non-regular file` が出た場合は、対象名を利用者へ伝えて止める。片付け前にも同じ検査を行うため、後から現れたエントリでも止まる。
+- `the state directory was kept` が出た場合は、残った資源と出力を確認する。入口が手動削除を求めた場合は対象と理由を利用者に伝える。状態の親ディレクトリと複製は 4.2 で片付ける。
 
 ### 4.2 複製の作業ツリーと状態ディレクトリの片付け
 
@@ -169,8 +157,7 @@ Memo.where("title = '#{params[:q]}'").to_a
 消えたことの確かめ（`docker` の読み取り）と、片付け（`rm`・`rmdir`）は、同じ `bash -c` に並べず、別の Bash の呼び出しに分ける。
 `.claude/settings.json` の拒否の設定が、`bash -c` の中に `docker` と `rm` が並ぶと、片付けの `rm` を `docker rm` と見なして止めることがあるため。
 
-1. 消す対象が、自分が作った複製であることを確かめる。`ls -A <複製の絶対パス>` を実行し、作業ツリーの根の中身から `.git` を
-   除いたものと同じ並び（`bin`・`app`・`Dockerfile` など）であることを見る。パスが `/tmp` の下で、4.1 で使った複製であることも、
+1. 消す対象が、自分が作った複製であることを確かめる。`ls -A <複製の絶対パス>` を実行し、3.1 で控えたコピー先の一覧と照合する。パスが `/tmp` の下で、4.1 で使った複製であることも、
    もう一度読んで確かめる。
 2. 複製の中に、外を指すシンボリックリンクが無いことを確かめる。`find <複製の絶対パス> -type l` を実行し、出力が空であること
    （あれば、指す先が複製の中であることを 1 つずつ確かめ、疑わしければ消さずに報告する）を見る。
@@ -187,20 +174,19 @@ Memo.where("title = '#{params[:q]}'").to_a
 
 ### 4.3 destroy の拒否の確かめ方
 
-`destroy` が実環境の名前を拒否することを、実データの無い新しい名前で確かめる。実環境の名前（`memo-dev` 系など、
+`destroy` が実環境の名前を拒否することを、実データの無い新しい名前で確かめる。実環境の名前（`memo-app-dev` など、
 実データを持つもの）では確かめない（判定が誤っていたときに、実データのボリュームが消えるため）。
 
 1. `/tmp` の下に、まだ無い新しいディレクトリを作る（例 `/tmp/memo-guard-state`。以下 `<拒否の確認用の状態ディレクトリの絶対パス>`）。
-2. 名前が `-neg-test` で終わらない新しい名前（例 `memo-guard-test`）で `init` する。`init` は状態ディレクトリを作るだけで、
-   コンテナ・ネットワーク・ボリュームは作らない。
+2. 名前が `-neg-test` で終わらない新しい名前（例 `memo-guard-test`）で `init` する。`init` は名前の衝突を調べて状態ディレクトリを作る。
 
 ```sh
 mkdir <拒否の確認用の状態ディレクトリの絶対パス>
-bin/memo-docker test memo-guard-test <拒否の確認用の状態ディレクトリの絶対パス> init
-bin/memo-docker test memo-guard-test <拒否の確認用の状態ディレクトリの絶対パス> destroy
+bash bin/app-docker test memo-guard-test <拒否の確認用の状態ディレクトリの絶対パス> init
+bash bin/app-docker test memo-guard-test <拒否の確認用の状態ディレクトリの絶対パス> destroy
 ```
 
-3. 3 つ目が、非ゼロの終了コードと、名前の規則を理由とする拒否の文で終わることを確かめる。成功したときは、そこで
+3. `destroy` が非ゼロで終わり、`destroy is only allowed for disposable projects whose names end in -neg-test.` が出ることを確かめる。成功したときは、そこで
    止めて報告する（判定の誤りである）。
 4. 状態ディレクトリは `destroy` が拒否したので残っている。呼ぶ側が、絶対パスを字面で指定して片付ける。
    `ls -A <拒否の確認用の状態ディレクトリの絶対パス>/memo-guard-test` で中身を見て、`init` が作った既知のファイル
@@ -211,12 +197,11 @@ bin/memo-docker test memo-guard-test <拒否の確認用の状態ディレクト
 
 ## 5. 検査を足すとき
 
-- `bin/memo-docker` に、次の 4 か所を足す。新しい動作は `test` モード（試験用の `-test` プロジェクト）で動かす。
+- `bin/app-docker` に、次の 4 か所を足す。新しい動作は `test` モード（試験用の `-test` プロジェクト）で動かす。
   1. 使い方の行（`usage`）。
   2. 動作の許可（`case "$mode:$action"`）。
   3. 引数の数の判定（`case "$action"`。引数を 1 つ取る動作は `runner|sql` の行へ、取らない動作は何もしなくてよい）。
-  4. 動作の振り分け。コンテナと MySQL が要らない動作は、`verify_ownership` の後の最初の `case "$action"`（`build`・`status`・`down`・
-     `dockercheck`・`destroy` と同じ所）へ、MySQL を使う動作は、最後の `case "$action"`（`lint`・`security` と同じ所）へ足す。
+  4. 動作の振り分け。稼働資源の所有確認だけで済む動作、ビルダーを使う動作、照合済みの構成で DB と Rails を使う動作のうち、必要な前提に合う段の `case "$action"` に足す。
 - `AGENTS.md` の表で `ci` の入口に含まれると書いた検査は、`config/ci.rb` にも同じコマンドがある。入口と `config/ci.rb` の両方を、同時に直す。
 - 変更だけで結果が決まる検査は `config/ci.rb`（`bin/ci`）に入れる。時間や通信で結果が変わる検査は別の入口にして、
   `bin/ci` に入れない（`freshness` がその例）。
@@ -233,14 +218,14 @@ bin/memo-docker test memo-guard-test <拒否の確認用の状態ディレクト
 - 事前に `build` と `prepare` が要る。脆弱性のデータベースは、`Dockerfile` の `ADVISORY_DB_COMMIT` で固定したコミットを、`build` のときにイメージへ入れたもの
   （`/opt/ruby-advisory-db`）である。実行時に取得も更新もしない（実行段に git は無い）ので、結果は `Gemfile.lock`、`config/bundler-audit.yml` の `ignore`、固定コミットだけで決まる。
   使われたコミットは、イメージの `/opt/ruby-advisory-db.commit`（SHA と日付の 1 行）に残る。`runner` の動作で
-  `puts File.read("/opt/ruby-advisory-db.commit")` を実行して読み、`Dockerfile` の `ARG ADVISORY_DB_COMMIT` と、その隣の日付の注釈に一致することを確かめる。
+  `puts File.read("/opt/ruby-advisory-db.commit")` を実行して読み、SHA を `Dockerfile` の `ARG ADVISORY_DB_COMMIT` と照合し、日付はイメージ内の同じ行で確認する。
 - 出力の読み方: 脆弱性があると、gem の名前（`Name`）、版（`Version`）、識別子（`CVE`・`GHSA`）、重大度（`Criticality`）、`Solution`（直った版）が
   1 件ずつ出て、最後に `Vulnerabilities found!` が出て終了コード 1 になる。なければ終了コード 0。
   `Solution` の版へ上げるか、使わない gem なら外す。`config/bundler-audit.yml` の `ignore` に足してよい場合と、足すときに書くことは、
   `docs/adr/0003-lock-schema-advisory-db-route.md` の判断 6 に従う（既定は直す）。
 - 固定コミットを更新する手順: `git ls-remote https://github.com/rubysec/ruby-advisory-db.git refs/heads/master` で上流の既定のブランチの先頭のコミットの SHA を得て
-  （固定する SHA が、そのブランチのものであることを、ここで守る）、`Dockerfile` の `ADVISORY_DB_COMMIT` の値と、その隣の日付の注釈を書き換え、`build` をし直す
-  （この段の取得が起きる）。`build` の出力の `advisory-db commit: <SHA> <日付>` の行と、上の `runner` の確かめで、固定したコミットと日付を確かめる。
+  （固定する SHA が、そのブランチのものであることを、ここで守る）、`Dockerfile` の `ADVISORY_DB_COMMIT` の値を書き換え、`build` をし直す
+  （この段の取得が起きる）。`build` の出力の `advisory-db commit: <SHA> <日付>` の行と、上の `runner` の確かめで、SHA が固定値に一致し、両方の日付が一致することを確かめる。
   更新の目安は `docs/QUALITY_SCORE.md` の見直しの目安に合わせる。
 - 失敗することの確かめ方（3.1 の複製を使う）: 複製の `Gemfile.lock` の `rack (<版>)` の 1 行（specs の行）だけを、既知の勧告に当たる版に書き換える。
   `Gemfile` は変えない。版は、`runner` の動作で `/opt/ruby-advisory-db/gems/rack/` の勧告（YAML）の `patched_versions` を読んで選ぶ。
@@ -285,20 +270,17 @@ bin/memo-docker test memo-guard-test <拒否の確認用の状態ディレクト
 
 ### 6.6 schemacheck（スキーマの整合）と db/schema.rb の受け取り直し
 
-- 事前に要るのは `build` だけ（`prepare` は要らない。試験用 DB は `schemacheck` が作り直す）。`schemacheck` は、試験用の環境の試験用 DB（`memo_test`）でなければ最初に止まる。
+- 事前に要るのは `build` だけ（`prepare` は要らない。試験用 DB は `schemacheck` が作り直す）。`schemacheck` は、試験用の環境の試験用 DB（`app_test`）でなければ最初に止まる。
   そうであれば、試験用の DB を `db:purge`（DB を消して作り直す）で空にし、空であることを確かめ、`db/schema.rb` をコンテナの中だけで別の場所へ移してから `db:migrate` で
   マイグレーションの全件を流し、書き出された `db/schema.rb` を、先に保存した元と突き合わせる。続けて `db:migrate:redo` をして、もう一度突き合わせる。
   `db/schema.rb` を移すのは、`db:migrate` が、記録の表の無い DB では `db/schema.rb` があればそれを読み込み、マイグレーションを流さないため（理由と確かめは ADR 0003）。
   作業ツリーの `db/schema.rb` は変わらない。実行後の試験用 DB はマイグレーションから作られた状態になる（`test` はその後も通る）。
 - 出力の読み方: 段ごとに `== schemacheck <番号>: …` の見出しが出る。見出しの次の行から次の見出しまでが、その段の出力である。
-  - 段 0 の前で失敗（見出しが出る前に「schemacheck runs only in the test environment on memo_test」）: 試験用の環境の試験用 DB ではない。入口は `test` モードでしか `schemacheck` を通さないので、
-    ふつうは起きない。止まる側は、複製の入口の期待値の文字列を書き換える違反確認 (d)（6.7）で実機で確かめた（終了コード 1。起動時の `Verified …` の行の後、段 0 の見出しより前に、この文が出る）。
+  - 段 0 の前で失敗（見出しが出る前に「schemacheck runs only in the test environment on app_test」）: 試験用の環境の試験用 DB ではない。入口は `test` モードでしか `schemacheck` を通さないので、
+    ふつうは起きない。止まる側は、複製の入口の期待値の文字列を書き換える違反確認 (d)（6.7）で確かめる。旧入口では終了コード 1 を確認した。
   - 段 0 で失敗: `db/schema.rb` が無い（段 1 以降は実行されず、DB は作り直されない）。次の手順の、`db/schema.rb` が無いときの道で受け取る。
-  - 段 1・2 で失敗: DB を作り直せない（権限や接続）、または空にならなかった。出力を読む。段 1（`db:purge`）の途中で止まって試験用 DB が無くなると、次の実行は、
-    止まった直後（DB のコンテナの健康診断が続けて失敗して「健康でない」と判定されるまでの約 90 秒）は `Verified …` の行より前に `Unknown database 'memo_test'` で失敗し、
-    その後は DB のコンテナの健康診断が通らず、`bin/memo-docker` が DB の起動待ち（最大 120 秒）で失敗する（どちらの症状も推測で、実機では試していない）。そのときの戻し方（これも未試験）は、
-    古いプロジェクトを `down` で止めたうえで、名前が `-neg-test` で終わる使い捨てのプロジェクトなら `destroy` で片付ける。
-    それ以外の試験用プロジェクトは、新しいプロジェクト名で `init` からやり直し、残った古いボリュームの名前を報告する（ボリュームは消さない。素の `docker` でも消さない）。
+  - 段 1・2 で失敗: DB を作り直せない（権限や接続）、または空にならなかった。出力を読む。`db:purge` の途中で止まって試験用 DB が欠けたときは、次の実行で接続や健全性の確認が失敗することがある。
+    試験環境を `down` で止め、使い捨てなら 4.1 に従って片付ける。それ以外は新しい試験名で `init` からやり直し、残ったボリューム名を利用者に伝える。
   - 段 3 で失敗: マイグレーションが流れない。出力のマイグレーションの名前と例外を読む。
   - 段 4 で失敗: `diff -u` が出る。`-` が作業ツリーの `db/schema.rb`、`+` がマイグレーションの全件から作った結果。マイグレーションを直すか、`db/schema.rb` を受け取り直す。
   - 段 5 で失敗: `db:migrate:redo`（最後のマイグレーションを戻して流し直す）の失敗。`ActiveRecord::IrreversibleMigration` なら、`down` が無いか戻せない。
@@ -310,10 +292,10 @@ bin/memo-docker test memo-guard-test <拒否の確認用の状態ディレクト
      `schemacheck` の後の DB は、段 4 で失敗したときは `db:migrate` を終えた状態、最後まで通ったときは `db:migrate:redo` を終えた状態になる（どちらも全件を流した状態）。
      段 5 で `db:migrate:redo` が失敗すると、DB は途中の状態になるので、その場合は先に失敗を直し、`schemacheck` を最後まで通してから受け取る。
      `db/schema.rb` が作業ツリーに無いとき（導入時、マイグレーションのまとめ直しの後）: `schemacheck` は段 0 で止まり、DB を作り直さない。名前が `-neg-test` で終わる使い捨てのプロジェクト（3.1 の名前の決まり）で `init` → `build` → `prepare` を実行する
-     （`db/schema.rb` が無ければ、`prepare` はマイグレーションの全件を流す。2-3 より前の `prepare` の実行で、`CreateMemos: migrating` が出たことを確かめてある）。その DB を、次の手順 2 で書き出し、書き出した後に `destroy` で片付ける（ふつうの名前の試験用プロジェクトは `destroy` できず、ボリュームが残るため）。
+     （`db/schema.rb` が無ければ、`prepare` はマイグレーションの全件を流す。旧入口では `CreateMemos: migrating` が出たことを確認した）。その DB を、次の手順 2 で書き出し、書き出した後に `destroy` で片付ける（ふつうの名前の試験用プロジェクトは `destroy` できず、ボリュームが残るため）。
      この道の全体（使い捨てのプロジェクトでの `prepare` の後に受け取る流れ）は、実機で通していない（`prepare` が全件を流すことだけを確かめた）。
   2. `runner` で、区切りの行の間にスキーマを出す。標準出力を作業ツリーの外のファイルに受け、標準エラーは別に受ける。
-     `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> runner 'puts "-----BEGIN schema.rb-----"; ActiveRecord::SchemaDumper.dump(ActiveRecord::Base.connection_pool, $stdout); puts "-----END schema.rb-----"' > <作業ツリーの外のファイル> 2> <標準エラーのファイル>`
+     `bash bin/app-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> runner 'puts "-----BEGIN schema.rb-----"; ActiveRecord::SchemaDumper.dump(ActiveRecord::Base.connection_pool, $stdout); puts "-----END schema.rb-----"' > <作業ツリーの外のファイル> 2> <標準エラーのファイル>`
   3. 受けたファイルで、次の 3 点を確かめる。(1) 区切りの行がそれぞれ 1 つだけある。(2) 区切りの間の最初の行が、Rails の注釈の `# This file is auto-generated from the current state of the database. Instead` である。
      (3) 区切りの間に `Verified` の行が無い。
   4. 区切りの 2 行を除いた間を `db/schema.rb` に書く。`version:` の値が `db/migrate/` の最新のマイグレーションの版と一致することを確かめる。
@@ -331,6 +313,6 @@ bin/memo-docker test memo-guard-test <拒否の確認用の状態ディレクト
   期待: 非ゼロ。段 4 で失敗し、`diff` に `memos` の書き換えた行が出る。足した表の行が合わないと、その行も `diff` に出る。「最後の 1 件だけを戻す」検査の弱さ（それ以前のマイグレーションの食い違いを見逃す）を見つける試験である。
 - (c) 複製に、スキーマを変えない戻せないマイグレーション（`up` は `execute "SELECT 1"` だけ、`down` は `raise ActiveRecord::IrreversibleMigration`）を足し、複製の `db/schema.rb` は `version:` の値だけを新しい版に直す。
   期待: 段 4 は通り、段 5 の `db:migrate:redo` が `ActiveRecord::IrreversibleMigration` で失敗して非ゼロ。
-- (d) 環境の確かめの止まる側: 複製の `bin/memo-docker` の `schemacheck` の中の期待値の文字列 `test:memo_test` を別の値（例 `test:memo_other`）に書き換える（複製の `config/ci.rb` と作業ツリーは変えない）。
-  期待: 終了コード 1。起動時の `Verified …` の行の後、`== schemacheck 0` の見出しより前に「schemacheck runs only in the test environment on memo_test」が出て止まる。DB には触れない。
+- (d) 環境の確かめの止まる側: 複製の `bin/app-docker` の `schemacheck` の中の期待値の文字列 `test:app_test` を別の値（例 `test:app_other`）に書き換える（複製の `config/ci.rb` と作業ツリーは変えない）。
+  期待: 終了コード 1。起動時の `Verified …` の行の後、`== schemacheck 0` の見出しより前に「schemacheck runs only in the test environment on app_test」が出て止まる。`db:purge` は実行されない。
 - 実行前に、違反の無い作業ツリーで `schemacheck` が通り、段 3 の出力に `CreateMemos: migrating` が出る（マイグレーションが流れた）ことを確かめる。出なければ、`db/schema.rb` から DB が作られていて、(a)(b) を見逃す。

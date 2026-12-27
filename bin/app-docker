@@ -1,0 +1,531 @@
+#!/bin/bash
+set -euo pipefail
+
+mysql_image="docker.io/library/mysql:8.4.13.1@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5"
+
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+usage() { fail 'Usage: bin/app-docker {development|test} PROJECT /absolute/state-directory {init|validate|build|db|prepare|migrate|start|test|lint|security|audit|freshness|ci|dockercheck|lock|dbcheck|schemacheck|runner|sql|status|down|destroy}'; }
+[[ $# -ge 4 ]] || usage
+mode=$1 project=$2 state=$3 action=$4
+shift 4
+case "$mode:$project" in
+  development:*-dev) database=app_development ;;
+  test:*-test) database=app_test ;;
+  *) fail 'Project names must end in -dev or -test to match the selected environment.' ;;
+esac
+[[ "$project" =~ ^[a-z0-9][a-z0-9-]+$ && ${#project} -le 55 ]] || fail 'Invalid project name.'
+if [[ "$action" == destroy ]]; then
+  # Decide from the names alone, before any Docker call: only disposable negative-test projects may be destroyed.
+  [[ "$mode" == test && "$project" == *-neg-test ]] ||
+    fail 'destroy is only allowed for disposable projects whose names end in -neg-test.'
+fi
+root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
+[[ "$state" == /* && -d "$state" ]] || fail 'Use an existing absolute state directory.'
+state=$(cd -- "$state" && pwd -P)
+[[ "$state" =~ ^/[a-zA-Z0-9_./-]+$ && "$root" =~ ^/[a-zA-Z0-9_./-]+$ ]] || fail 'Unsupported characters in the state directory or worktree path.'
+# Compares the directory and each of its parents by identity: one directory can have several spellings (letter case, /System/Volumes/Data).
+inside_worktree() {
+  local dir=$1
+  while [[ -n "$dir" ]]; do
+    if [[ "$dir" -ef "$root" ]]; then return 0; fi
+    dir=${dir%/*}
+  done
+  return 1
+}
+if inside_worktree "$state"; then fail 'Keep credentials outside the project worktree.'; fi
+state="$state/$project"
+# One image name per project: -dev, -test and the default <directory>-app name of Compose never share a tag.
+image="${project}-app:latest"
+password="$state/db-password"
+root_password="$state/root-password"
+rails_password=$password
+expected_override=
+volume="${project}_mysql-data"
+init_container="${project}-db-init"
+# database.pending is written before the volume is created and renamed to database.ready after a successful initialization.
+# Both hold the identifier that is also the label local.app.database of the volume.
+db_pending="$state/database.pending"
+db_ready="$state/database.ready"
+
+case "${1:-}" in
+  --probe-password|--probe-uuid)
+    [[ "$project" == *-neg-test && ( "$action" == prepare || "$action" == test ) ]] || fail 'Connection probes require a disposable project ending in -neg-test and prepare or test.'
+    if [[ "$1" == --probe-password ]]; then
+      rails_password="$state/wrong-rails-password"
+      shift
+    else
+      expected_override=${2:-}
+      [[ "$expected_override" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || fail 'Invalid probe UUID.'
+      shift 2
+    fi ;;
+esac
+
+docker_local() { env -i PATH="$PATH" docker --config "$HOME/.docker" --context desktop-linux "$@"; }
+endpoint=$(docker_local context inspect desktop-linux | jq -r '.[0].Endpoints.docker.Host')
+[[ "$endpoint" == "unix://$HOME/.docker/run/docker.sock" ]] || fail 'Docker Desktop is not using the approved local Unix socket.'
+
+# One operation at a time per project name, whatever the state directory. The lock belongs to file descriptor 9: it ends with
+# this process and the docker commands it started, so nothing has to be cleaned up after a crash. status only reads.
+if [[ "$action" != status ]]; then
+  lock_dir="$HOME/Library/Caches/app-docker"
+  mkdir -p -m 700 -- "$lock_dir"
+  exec 9>>"$lock_dir/$project.lock"
+  locked=0
+  /usr/bin/lockf -s -t 0 9 || locked=$?
+  case "$locked" in
+    0) ;;
+    75) fail "Another bin/app-docker operation is running for $project. Wait until it finishes, then run this command again." ;;
+    *) fail "Could not lock $lock_dir/$project.lock (lockf exit code $locked)." ;;
+  esac
+fi
+
+if [[ "$action" == init ]]; then
+  [[ $# == 0 ]] || usage
+  for filter in "label=com.docker.compose.project=$project" "name=^/${project}-"; do
+    present=$(docker_local ps -aq --filter "$filter")
+    [[ -z "$present" ]] || fail 'The project already has Docker containers.'
+  done
+  present=$(docker_local network ls --filter "name=^${project}_database$" --format json | jq -r '.Name')
+  [[ -z "$present" ]] || fail 'The project already has a Docker network.'
+  present=$(docker_local volume ls --filter "name=^${project}_mysql-data$" --format json | jq -r '.Name')
+  [[ -z "$present" ]] || fail 'The project already has a Docker volume.'
+  umask 077
+  mkdir -- "$state"
+  openssl rand -hex 32 > "$password"
+  openssl rand -hex 32 > "$root_password"
+  printf '%s\n' "$root" > "$state/worktree"
+  openssl rand -hex 16 > "$state/owner"
+  exit 0
+fi
+[[ -d "$state" && ! -L "$state" ]] || fail 'Run init to create a project state directory.'
+[[ -f "$state/worktree" && ! -L "$state/worktree" && $(cat "$state/worktree") == "$root" ]] ||
+  fail 'The selected state must have been initialized for this worktree.'
+[[ -f "$state/owner" && ! -L "$state/owner" ]] || fail 'Missing the Compose ownership identifier.'
+owner=$(cat "$state/owner")
+[[ "$owner" =~ ^[0-9a-f]{32}$ ]] || fail 'Invalid Compose ownership identifier.'
+
+case "$mode:$action" in
+  development:start|test:test|test:lint|test:security|test:audit|test:freshness|test:ci|test:dockercheck|test:lock|test:dbcheck|test:schemacheck|test:destroy|*:validate|*:build|*:db|*:prepare|*:migrate|*:runner|*:sql|*:status|*:down) ;;
+  *) usage ;;
+esac
+case "$action" in
+  runner|sql) [[ $# == 1 ]] || usage ;;
+  *) [[ $# == 0 ]] || usage ;;
+esac
+
+config_file=
+initializing=
+cleanup() {
+  # An interrupted initialization must not go on in the background.
+  if [[ -n "$initializing" ]]; then docker_local rm -f "$init_container" >/dev/null 2>&1 || true; fi
+  if [[ -n "$config_file" ]]; then rm -f -- "$config_file" "$config_file.env" "$config_file.tmp"; fi
+}
+trap cleanup EXIT
+
+verify_secrets() {
+  local secret
+  for secret in "$password" "$root_password" "$rails_password"; do
+    [[ -f "$secret" && ! -L "$secret" && -s "$secret" && -O "$secret" ]] || fail 'A project secret is missing or has unexpected ownership.'
+    [[ $(stat -f '%Lp' "$secret") == 600 ]] || fail 'Project secret files must have mode 0600.'
+  done
+}
+
+# Resolves compose.yaml once, compares the whole result with bin/app-docker-config.jq, and keeps it in $config_file.
+# compose() runs from that file, so later edits of the YAML files cannot change what was verified.
+resolve_config() {
+  local env_file result source_args
+  config_file=$(mktemp "$state/compose.XXXXXXXX")
+  env_file="$config_file.env"
+  printf '%s\n' "APP_OWNER=$owner" "APP_RAILS_ENV=$mode" "APP_DATABASE=$database" "APP_DB_USER=$database" "APP_IMAGE=$image" \
+    "APP_DB_PASSWORD_FILE=$password" "APP_RAILS_PASSWORD_FILE=$rails_password" > "$env_file"
+  source_args=(-f "$root/compose.yaml")
+  if [[ "$mode" == development ]]; then source_args+=(-f "$root/compose.development.yaml"); fi
+  # The message of Compose is dropped: a parse error of an env_file quotes the line, and with it the secret.
+  docker_local compose --project-directory "$root" --env-file "$env_file" -p "$project" "${source_args[@]}" --profile '*' \
+    config --format json > "$config_file" 2>/dev/null ||
+    fail 'Docker Compose could not read the configuration. The reason is not shown, because it can contain secret values. status and down still work.'
+  result=$(jq -r --arg project "$project" --arg mode "$mode" --arg db "$database" --arg image "$image" --arg password "$password" \
+    --arg rails_password "$rails_password" --arg owner "$owner" --arg mysql_image "$mysql_image" \
+    -f "$root/bin/app-docker-config.jq" "$config_file")
+  [[ "$result" == ok ]] || fail "The resolved Compose configuration violates the environment isolation rules. It $result
+Undo the change in compose.yaml or compose.development.yaml, or update bin/app-docker-config.jq after a review.
+If you changed neither file, an update of Docker Desktop may have changed what Compose fills in. status and down still work."
+}
+compose() {
+  docker_local compose --project-directory "$root" --env-file /dev/null -p "$project" -f "$config_file" "$@"
+}
+run_app() { compose run --rm --no-deps --pull never "$@"; }
+set_expected_uuid() {
+  jq --arg uuid "$1" '.services.app.environment.APP_EXPECTED_UUID = $uuid' "$config_file" > "$config_file.tmp"
+  mv -f -- "$config_file.tmp" "$config_file"
+}
+
+# The image carries the owner label of the state directory that built it. Another project may use the same name by chance.
+verify_app_image() {
+  local present
+  present=$(docker_local image ls -q "$image")
+  if [[ -z "$present" ]]; then
+    [[ "$1" == optional ]] || fail "The application image $image does not exist. Run the build action first."
+    return 0
+  fi
+  docker_local image inspect "$image" | jq -e --arg owner "$owner" '.[0].Config.Labels["local.app.owner"] == $owner' >/dev/null ||
+    fail "The image $image was not built from this state directory, so it was left unchanged. Check what uses it, then remove it by name or choose another project name."
+}
+verify_mysql_image() {
+  docker_local image inspect "$mysql_image" >/dev/null 2>&1 || fail 'The MySQL image is not available locally. Run the build action first.'
+}
+
+remove_unnamed_images() {
+  local id ids
+  ids=$(docker_local image ls -q --filter dangling=true --filter "label=local.app.owner=$owner") ||
+    fail 'Could not list unnamed application images.'
+  for id in $ids; do
+    docker_local image rm "$id" >/dev/null 2>&1 || true   # a container may still use it
+  done
+}
+
+# Everything that is sent to the builder is decided here: the builder, the Dockerfile, the context and what .dockerignore leaves out.
+verify_build_input() {
+  local builder problem
+  # Dockerfile.dockerignore takes precedence over .dockerignore, so the exclusions of secrets would not apply.
+  [[ ! -e "$root/Dockerfile.dockerignore" && ! -L "$root/Dockerfile.dockerignore" ]] || fail 'Dockerfile.dockerignore overrides .dockerignore. Merge it into .dockerignore and remove it.'
+  # Docker ignores a .dockerignore that links outside the worktree, and one whose name differs in case, which macOS still opens. ls shows the name on disk.
+  [[ -f "$root/.dockerignore" && ! -L "$root/.dockerignore" ]] && ls -A -- "$root" | grep -Fx .dockerignore >/dev/null ||
+    fail '.dockerignore must be a regular file with exactly this name, not a symbolic link.'
+  # The last matching line wins. Every exclusion of secrets must therefore follow any line with "!", except those for .keep files.
+  # "!" counts anywhere in a line: Docker drops Unicode spaces and a leading / or ./ before it looks for it. Only a "#" in the first column is a comment.
+  problem=$(awk '
+    BEGIN { n = split(".env* **/.env* config/master.key config/credentials/*.key **/*.key **/*.pem /.kamal /.npmrc /.claude/settings.local.json /config/deploy*.yml", secret, " ") }
+    /^#/ { next }
+    { sub(/^[ \t]+/, ""); sub(/[ \t\r]+$/, "") }
+    /!/ && !/^!\/?([A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*\.keep$/ { split("", seen); last = $0 }
+    { seen[$0] = 1 }
+    END { for (i = 1; i <= n; i++) if (!(secret[i] in seen)) { print secret[i] (last == "" ? "" : " (after the line " last ")"); exit } }
+  ' "$root/.dockerignore") || fail 'Could not read .dockerignore.'
+  [[ -z "$problem" ]] || fail ".dockerignore must exclude $problem. Put every line that contains ! above the exclusions of secrets."
+  builder=$(docker_local buildx inspect desktop-linux | awk '$1 == "Driver:" || $1 == "Endpoint:" { printf "%s ", $2 }')
+  [[ "$builder" == 'docker desktop-linux ' ]] || fail 'The builder desktop-linux is not the one built into Docker Desktop.'
+}
+build_local() {
+  docker_local buildx build --builder desktop-linux --file "$root/Dockerfile" "$@" "$root"
+}
+
+# Every container, network, volume and image of the project carries the label local.app.owner with the identifier of this state directory.
+# A container inherits the labels of its image, so this label alone does not select a container: one started by hand from the image has it too.
+# Containers of the project have the Compose project label as well; the initialization container has its exact name and the label local.app.role.
+project_containers() {
+  docker_local ps -aq --filter "label=com.docker.compose.project=$project" --filter "label=local.app.owner=$owner" "$@" &&
+    docker_local ps -aq --filter "name=^/${init_container}$" --filter 'label=local.app.role=db-init' --filter "label=local.app.owner=$owner" "$@"
+}
+container_exists() {
+  local found
+  found=$(docker_local ps -aq --filter "id=$1") || return 0   # when in doubt, it exists
+  [[ -n "$found" ]]
+}
+verify_ownership() {
+  local kind id ids
+  for kind in container network volume; do
+    case "$kind" in
+      container) ids=$(docker_local ps -aq --filter "label=com.docker.compose.project=$project" && docker_local ps -aq --filter "name=^/${init_container}$") ;;
+      network) ids=$(docker_local network ls -q --filter "name=^${project}_database$") ;;
+      volume) ids=$(docker_local volume ls -q --filter "name=^${volume}$") ;;
+    esac
+    for id in $ids; do
+      docker_local "$kind" inspect "$id" 2>/dev/null | jq -e --arg owner "$owner" '.[0] | (.Config.Labels // .Labels // {})["local.app.owner"] == $owner' >/dev/null && continue
+      if [[ "$kind" == container ]] && ! container_exists "$id"; then continue; fi   # it ended after the listing
+      fail "An existing $kind named for $project does not belong to this state directory: $id"
+    done
+  done
+}
+
+# A "compose run" container goes on when both this script and docker were killed, and the lock is free again by then.
+verify_idle() {
+  local running
+  running=$(docker_local ps -q --filter "label=com.docker.compose.project=$project" --filter "label=local.app.owner=$owner" --filter 'label=com.docker.compose.oneoff=True')
+  [[ -z "$running" ]] || fail "A container of an earlier operation is still running for $project. Run status to see it, then run down to stop it."
+}
+
+run_sql() {
+  compose exec -T db bash -ec 'mysql --defaults-extra-file=<(printf "[client]\npassword=\"%s\"\n" "$(cat /run/secrets/db_password)") \
+    --default-character-set=utf8mb4 --protocol=TCP --host=127.0.0.1 --port=3306 --connect-timeout=3 --user="$MYSQL_USER" \
+    --database="$MYSQL_DATABASE" --batch --skip-column-names --execute="$1"' bash "$1"
+}
+
+# Creates the volume and initializes it once, in a container without a network that ends by itself.
+# The official entrypoint is not used here: it exports the passwords, so they would stay in the environment of the server process.
+# In this script the passwords are only in unexported shell variables and reach the client through standard input or a pipe.
+initialize_database() {
+  local id
+  id=$(openssl rand -hex 16)
+  printf '%s\n' "$id" > "$db_pending"
+  docker_local volume create --label "local.app.owner=$owner" --label "local.app.database=$id" "$volume" >/dev/null
+  printf 'Initializing the database volume %s (once per project).\n' "$volume" >&2
+  initializing=1
+  docker_local run --rm --pull never --network none --user mysql --name "$init_container" --label "local.app.owner=$owner" --label local.app.role=db-init \
+    --mount "type=volume,source=$volume,target=/var/lib/mysql" \
+    --mount "type=bind,source=$password,target=/run/secrets/db_password,readonly" \
+    --mount "type=bind,source=$root_password,target=/run/secrets/db_root_password,readonly" \
+    --entrypoint bash "$mysql_image" -euo pipefail -c '
+      trap "exit 130" INT TERM
+      name=$1
+      app_password=$(cat /run/secrets/db_password)
+      root_password=$(cat /run/secrets/db_root_password)
+      [[ "$app_password" =~ ^[0-9a-f]{64}$ && "$root_password" =~ ^[0-9a-f]{64}$ ]] || { echo "A password file does not hold a value written by init." >&2; exit 1; }
+      [[ -z "$(ls -A /var/lib/mysql)" ]] || { echo "The volume is not empty." >&2; exit 1; }
+      mysqld --initialize-insecure
+      mysqld --skip-networking &
+      server=$!   # not $! later: a process substitution also sets it
+      mysqladmin --user=root --wait=30 ping
+      mysql_tzinfo_to_sql /usr/share/zoneinfo 2>/dev/null | mysql --user=root --database=mysql
+      mysql --user=root <<SQL
+SET SESSION sql_log_bin = 0;
+CREATE DATABASE $name;
+CREATE USER "$name"@"%" IDENTIFIED BY "$app_password";
+GRANT ALL ON \`${name//_/\\_}\`.* TO "$name"@"%";
+ALTER USER "root"@"localhost" IDENTIFIED BY "$root_password";
+SQL
+      mysqladmin --defaults-extra-file=<(printf "[client]\npassword=\"%s\"\n" "$root_password") --user=root shutdown
+      wait "$server"
+    ' db-init "$database" >&2 || fail "$(printf '%s\n' 'The database initialization failed.' "$(incomplete_database)")"
+  initializing=
+  mv -- "$db_pending" "$db_ready"
+}
+
+incomplete_database() {
+  printf '%s\n' "The volume $volume was never used by the application, so it holds no application data. Remove it, then run the same command again:" \
+    "  docker --context desktop-linux volume rm $volume"
+}
+
+# Decides from three facts: the pending record, the ready record and the volume. Only "no volume and no ready record" initializes.
+# Every other mismatch stops here; nothing is removed or created again automatically.
+ensure_database() {
+  local present id=
+  present=$(docker_local ps -aq --filter "name=^/${init_container}$")
+  [[ -z "$present" ]] || fail "$(printf '%s\n' "The initialization container $init_container still exists. Remove it, then run the same command again:" \
+    "  docker --context desktop-linux rm -f $init_container")"
+  present=$(docker_local volume ls --filter "name=^${volume}$" --format json | jq -r '.Name')
+  if [[ -n "$present" ]]; then id=$(docker_local volume inspect "$volume" | jq -r '.[0].Labels["local.app.database"] // ""'); fi
+  if [[ -e "$db_ready" || -L "$db_ready" ]]; then
+    [[ -n "$present" ]] || fail "$(printf '%s\n' "The database volume $volume is missing, although it was initialized. Nothing was created." \
+      'Restore the volume. To start with an empty database instead, remove the record, then run the same command again:' "  rm $db_ready")"
+    [[ -f "$db_ready" && ! -L "$db_ready" ]] || fail 'The database record in the state directory is not a regular file.'
+    [[ -n "$id" && "$id" == "$(cat "$db_ready")" ]] || fail "$(printf '%s\n' "The volume $volume is not the one that was initialized for this state directory. Nothing was changed." \
+      'Restore the original volume. To discard this one and start with an empty database, remove the volume and the record, then run the same command again:' \
+      "  docker --context desktop-linux volume rm $volume" "  rm $db_ready")"
+    return
+  fi
+  if [[ -n "$present" ]]; then
+    [[ -z "$id" || ! -f "$db_pending" || "$id" != "$(cat "$db_pending")" ]] || fail "$(printf '%s\n' 'The database initialization did not finish.' "$(incomplete_database)")"
+    fail "$(printf '%s\n' "The volume $volume exists, but this state directory has no record of its initialization. Nothing was changed." \
+      'Check whether its data is needed. To discard it and start with an empty database, remove it, then run the same command again:' \
+      "  docker --context desktop-linux volume rm $volume")"
+  fi
+  [[ ! -L "$db_pending" && ( ! -e "$db_pending" || -f "$db_pending" ) ]] || fail 'The database record in the state directory is not a regular file.'
+  initialize_database
+}
+
+start_db() {
+  ensure_database
+  compose up -d --wait --wait-timeout 120 --no-build --pull never db
+  local id members member
+  id=$(compose ps -q db)
+  [[ -n "$id" ]] || fail 'No running database container was selected.'
+  verify_ownership
+  docker_local container inspect "$id" | jq -e --arg network "${project}_database" --arg volume "$volume" '
+    .[0] | .State.Health.Status == "healthy" and (.NetworkSettings.Networks | keys) == [$network] and
+      ([.Mounts[] | select(.Destination == "/var/lib/mysql") | [.Type,.Name]] == [["volume", $volume]]) and
+      ((.HostConfig.PortBindings // {}) | length) == 0' >/dev/null || fail 'The deployed database network, storage or ports do not match the configuration.'
+  members=$(docker_local network inspect "${project}_database" | jq -r '.[0].Containers // {} | keys[]')
+  for member in $members; do
+    docker_local container inspect "$member" 2>/dev/null | jq -e --arg project "$project" --arg owner "$owner" '
+      .[0].Config.Labels | .["com.docker.compose.project"] == $project and .["local.app.owner"] == $owner' >/dev/null || ! container_exists "$member" ||
+      fail 'An unrelated container is attached to the database network.'
+  done
+}
+
+show_status() {
+  local id ids filters=(--filter "label=com.docker.compose.project=$project" --filter "label=local.app.owner=$owner")
+  ids=$(project_containers)
+  if [[ -n "$ids" ]]; then
+    filters=()
+    for id in $ids; do filters+=(--filter "id=$id"); done
+  fi
+  docker_local ps -a "${filters[@]}"
+}
+
+# Stops and removes the containers of the project; "$@" narrows them. Those started with --rm disappear by themselves after the stop,
+# so a failed removal is only looked at again; what remains after five rounds is an error.
+remove_containers() {
+  local attempt ids
+  for attempt in 1 2 3 4 5; do
+    ids=$(project_containers "$@")
+    [[ -n "$ids" ]] || return 0
+    docker_local container stop $ids >/dev/null 2>&1 || true
+    docker_local container rm --volumes $ids >/dev/null 2>&1 || sleep 1
+  done
+  ids=$(project_containers "$@")
+  [[ -z "$ids" ]] || fail "A container of $project could not be removed. Run status to see it."
+}
+# Keeps the volume. It uses the labels only, not Compose: docker compose down without its files leaves
+# a running "compose run" container and still exits with 0 (Compose 5.7.1).
+stop_project() {
+  local present
+  remove_containers --filter 'label=com.docker.compose.service=app'   # the application first
+  remove_containers                                                   # then the database and a left-over initialization
+  present=$(docker_local network ls --filter "name=^${project}_database$" --format json | jq -r '.Name')
+  if [[ -n "$present" ]]; then docker_local network rm "$present" >/dev/null; fi
+}
+
+# The only names that destroy removes from the state directory. Anything else, a symbolic link or a non-regular file stops it.
+verify_state_entry() {
+  local name=${1##*/}
+  case "$name" in
+    db-password|root-password|worktree|owner|database.pending|database.ready|wrong-rails-password) ;;
+    *) [[ "$name" =~ ^compose\.[A-Za-z0-9]{8}(\.env|\.tmp)?$ ]] || fail "Unexpected entry in the state directory; it was not removed: $1" ;;
+  esac
+  [[ -f "$1" && ! -L "$1" ]] || fail "Refusing to remove a symbolic link or non-regular file: $1"
+}
+verify_state_entries() {
+  local path
+  [[ -d "$state" && ! -L "$state" ]] || fail 'The state directory is not a plain directory.'
+  for path in "$state"/* "$state"/.[!.]* "$state"/..?*; do
+    if [[ -e "$path" || -L "$path" ]]; then verify_state_entry "$path"; fi
+  done
+}
+
+destroy_project() {
+  local filter present path
+  # The state entries and the owner of the image are checked before the first removal. Only the check for other containers that
+  # use the image comes after the containers of the project are gone, because those use it as well.
+  verify_state_entries
+  verify_app_image optional
+  stop_project
+  present=$(docker_local ps -aq --filter "ancestor=$image")
+  [[ -z "$present" ]] || fail "A container that was not started by bin/app-docker uses the image $image: $present
+The volume, the image and the state directory were kept. Remove that container, then run destroy again."
+  present=$(docker_local volume ls --filter "name=^${volume}$" --format json | jq -r '.Name')
+  if [[ -n "$present" ]]; then docker_local volume rm "$present" >/dev/null; fi
+  present=$(docker_local image ls -q "$image")
+  if [[ -n "$present" ]]; then docker_local image rm "$image" >/dev/null; fi
+  remove_unnamed_images
+  for filter in "label=com.docker.compose.project=$project" "name=^/${project}-"; do
+    present=$(docker_local ps -aq --filter "$filter")
+    [[ -z "$present" ]] || fail 'A container of the project remains; the state directory was kept.'
+  done
+  present=$(docker_local volume ls --filter "name=^${volume}$" --format json | jq -r '.Name')
+  [[ -z "$present" ]] || fail 'The project volume remains; the state directory was kept.'
+  present=$(docker_local image ls -q "$image")
+  [[ -z "$present" ]] || fail 'The project image remains; the state directory was kept.'
+  # Remove the state directory by name, never recursively or forcibly. The entries are checked again as a whole,
+  # and each one right before its removal: an unknown one that appears meanwhile stops the run and is kept.
+  verify_state_entries
+  for path in "$state"/*; do
+    if [[ -e "$path" || -L "$path" ]]; then verify_state_entry "$path"; rm -- "$path"; fi
+  done
+  rmdir -- "$state"
+}
+
+# Rewrites Gemfile.lock after Gemfile changes (reaches rubygems.org). No container, volume or Compose project is used:
+# the Dockerfile stage lock runs bundle lock, and the stage lock-out holds only that file, which buildx writes to a temporary directory outside the worktree.
+lock_gemfile() {
+  local out entry problem=
+  out=$(mktemp -d "${TMPDIR:-/tmp}/app-lock.XXXXXXXX")
+  out=$(cd -- "$out" && pwd -P)
+  if inside_worktree "$out"; then rmdir -- "$out"; fail 'The export directory must be outside the worktree.'; fi
+  build_local --target lock-out --output "type=local,dest=$out" || problem='The lock-out build failed.'
+  if [[ -z "$problem" ]]; then
+    for entry in "$out"/* "$out"/.[!.]* "$out"/..?*; do
+      [[ -e "$entry" || -L "$entry" ]] || continue
+      [[ "${entry##*/}" == Gemfile.lock && -f "$entry" && ! -L "$entry" ]] || problem="Unexpected entry in the export: ${entry##*/}"
+    done
+  fi
+  if [[ -z "$problem" ]]; then
+    if [[ ! -s "$out/Gemfile.lock" ]] || ! grep -qx 'DEPENDENCIES' "$out/Gemfile.lock" || ! grep -qx 'BUNDLED WITH' "$out/Gemfile.lock"; then
+      problem='The exported Gemfile.lock is empty or is not a Gemfile.lock.'
+    elif [[ -L "$root/Gemfile.lock" ]]; then
+      problem='Gemfile.lock in the worktree is a symbolic link.'
+    else
+      cp -- "$out/Gemfile.lock" "$root/Gemfile.lock" || problem='Copying Gemfile.lock to the worktree failed.'
+    fi
+  fi
+  # Remove by name, never recursively or forcibly. A directory that still holds something unknown is kept and reported.
+  if [[ -f "$out/Gemfile.lock" && ! -L "$out/Gemfile.lock" ]]; then rm -- "$out/Gemfile.lock"; fi
+  rmdir -- "$out" || problem="${problem:-The temporary directory could not be removed.} It was kept: $out"
+  [[ -z "$problem" ]] || fail "$problem"
+}
+
+# 1. Needs only the names and the ownership labels, so it works with any version of Docker Desktop.
+verify_ownership
+case "$action" in
+  status) show_status; exit ;;
+  down) stop_project; exit ;;
+  destroy) destroy_project; exit ;;
+esac
+# 2. Uses the builder, not Compose. Only build downloads the MySQL image; starting containers never builds or pulls.
+case "$action" in build|lock|dockercheck) verify_build_input ;; esac
+case "$action" in
+  build)
+    verify_app_image optional
+    docker_local image inspect "$mysql_image" >/dev/null 2>&1 || docker_local image pull "$mysql_image"
+    build_local --target app --label "local.app.owner=$owner" --tag "$image"
+    remove_unnamed_images
+    exit ;;
+  dockercheck) build_local --check; exit ;;
+  lock) lock_gemfile; exit ;;
+esac
+# 3. Runs containers from the verified configuration.
+verify_idle
+verify_secrets
+resolve_config
+if [[ "$action" == validate ]]; then exit 0; fi
+verify_mysql_image
+case "$action" in db|sql) ;; *) verify_app_image required ;; esac
+start_db
+case "$action" in
+  db) exit ;;
+  sql) run_sql "$1"; exit ;;
+esac
+uuid=$(run_sql 'SELECT @@server_uuid')
+[[ "$uuid" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || fail 'The database server did not return a valid UUID.'
+set_expected_uuid "${expected_override:-$uuid}"
+
+case "$action" in
+  start) compose up -d --wait --wait-timeout 120 --no-build --pull never --no-deps app ;;
+  prepare) run_app app bin/rails db:prepare ;;
+  migrate) run_app app bin/rails db:migrate ;;
+  # The actions that have a step in config/ci.rb (bin/ci) run the same command as that step. Change both together.
+  # audit reads the advisory database pinned in the Dockerfile (ADVISORY_DB_COMMIT); it does not use the network.
+  # The database user owns app_test only, so Rails must not create app_test_0 and so on for parallel tests (default above 50 tests).
+  test) run_app -e PARALLEL_WORKERS=1 app bin/rails test ;;
+  lint) run_app app bin/rubocop ;;
+  security) run_app app bundle exec brakeman --quiet --no-pager --exit-on-warn --exit-on-error ;;
+  audit) run_app app bin/bundler-audit check ;;
+  freshness) run_app app bin/brakeman --ensure-latest 14 --quiet --no-pager --no-exit-on-warn ;;
+  dbcheck) run_app app bin/rails active_record_doctor ;;
+  # schemacheck empties the test database (db:purge) and rebuilds it from all migrations. It stops unless it runs in the test environment on app_test. migrate and migrate:redo rewrite db/schema.rb inside the
+  # container only (not in the worktree), so the committed file is saved first and compared with the rewritten one.
+  # db:migrate loads db/schema.rb instead of running the migrations when the database has no migration records, so step 3 moves the file aside first.
+  # It must stay the last step of bin/ci.
+  schemacheck) run_app app bash -c 'set -eu
+test "${RAILS_ENV:-}:${APP_DATABASE:-}" = "test:app_test" || { echo "schemacheck runs only in the test environment on app_test"; exit 1; }
+echo "== schemacheck 0: save the committed db/schema.rb"
+test -f db/schema.rb || { echo "db/schema.rb does not exist"; exit 1; }
+cp db/schema.rb /tmp/schema.orig.rb
+echo "== schemacheck 1: db:purge (drop and recreate the test database)"
+bin/rails db:purge
+echo "== schemacheck 2: check that the test database is empty"
+bin/rails runner "abort(\"the test database is not empty\") unless ActiveRecord::Base.lease_connection.tables.empty?"
+echo "== schemacheck 3: move db/schema.rb aside, then db:migrate (all migrations)"
+mv db/schema.rb /tmp/schema.moved.rb
+bin/rails db:migrate
+echo "== schemacheck 4: db/schema.rb written by migrate vs the committed one"
+diff -u /tmp/schema.orig.rb db/schema.rb
+echo "== schemacheck 5: db:migrate:redo"
+bin/rails db:migrate:redo
+echo "== schemacheck 6: db/schema.rb written by redo vs the committed one"
+diff -u /tmp/schema.orig.rb db/schema.rb
+echo "== schemacheck: OK"' ;;
+  # ci runs config/ci.rb as a whole. Only checks whose result depends on the change alone go there (not freshness).
+  ci) run_app -e PARALLEL_WORKERS=1 app bin/ci ;;
+  runner) run_app app bin/rails runner "$1" ;;
+esac

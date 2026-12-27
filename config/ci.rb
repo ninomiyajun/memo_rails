@@ -1,7 +1,7 @@
 # Run using bin/ci
 
 CI.run do
-  # Each step runs the same command as the matching action of bin/memo-docker (the steps are also listed in the ci row of AGENTS.md).
+  # Each step runs the same command as the matching action of bin/app-docker (the steps are also listed in the ci row of AGENTS.md).
   # Change both together. Checks whose result changes with time or network (freshness) do not belong here.
   step "Style: Ruby", "bin/rubocop"
 
@@ -15,12 +15,12 @@ CI.run do
 
   step "Tests: Rails", "bin/rails test"
 
-  # Keep this step last: it empties (db:purge) and rebuilds the test database, stops unless it runs in the test environment on memo_test, and its migrate:redo rewrites db/schema.rb inside the container.
+  # Keep this step last: it empties (db:purge) and rebuilds the test database, stops unless it runs in the test environment on app_test, and its migrate:redo rewrites db/schema.rb inside the container.
   # db/schema.rb is moved aside before db:migrate because db:migrate loads that file, instead of running the migrations, when the database has no migration records.
-  # The script is the same text as in the schemacheck action of bin/memo-docker (see the note at the top of this block).
+  # Match the schemacheck action of bin/app-docker.
   step "Database: Schema consistency", "bash", "-c", <<~'SH'
     set -eu
-    test "${RAILS_ENV:-}:${MEMO_DATABASE:-}" = "test:memo_test" || { echo "schemacheck runs only in the test environment on memo_test"; exit 1; }
+    test "${RAILS_ENV:-}:${APP_DATABASE:-}" = "test:app_test" || { echo "schemacheck runs only in the test environment on app_test"; exit 1; }
     echo "== schemacheck 0: save the committed db/schema.rb"
     test -f db/schema.rb || { echo "db/schema.rb does not exist"; exit 1; }
     cp db/schema.rb /tmp/schema.orig.rb

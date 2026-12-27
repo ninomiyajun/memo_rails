@@ -1,9 +1,9 @@
 require "timeout"
 
 environment = ENV.fetch("RAILS_ENV")
-database = ENV.fetch("MEMO_DATABASE")
-username = ENV.fetch("MEMO_DB_USER")
-uuid = ENV.fetch("MEMO_EXPECTED_UUID")
+database = ENV.fetch("APP_DATABASE")
+username = ENV.fetch("APP_DB_USER")
+uuid = ENV.fetch("APP_EXPECTED_UUID")
 configurations = ActiveRecord::Base.configurations.configurations
 
 abort "Expected one Rails database configuration." unless configurations.size == 1

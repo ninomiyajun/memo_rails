@@ -6,8 +6,8 @@ if env | grep -Eq '^(DATABASE_URL|[A-Za-z0-9_]*_DATABASE_URL)='; then
   exit 1
 fi
 
-case "$RAILS_ENV:$MEMO_DATABASE:$MEMO_DB_USER" in
-  development:memo_development:memo_development|test:memo_test:memo_test) ;;
+case "$RAILS_ENV:$APP_DATABASE:$APP_DB_USER" in
+  development:app_development:app_development|test:app_test:app_test) ;;
   *) printf '%s\n' 'Rails environment and database identity do not match.' >&2; exit 1 ;;
 esac
 

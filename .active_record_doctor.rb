@@ -1,5 +1,5 @@
 # Active Record Doctor checks that the models and the database schema agree
-# (bin/memo-docker ... dbcheck, and a step of config/ci.rb).
+# (bash bin/app-docker ... dbcheck, and a step of config/ci.rb).
 # Every detector runs with its default settings (the gem's defaults also skip the Rails internal tables),
 # except for the two ignore lists below. An ignore is allowed only in the cases of docs/adr/0001-check-entry-points.md
 # (decision 7), and each one has a reason and a condition for removing it.
