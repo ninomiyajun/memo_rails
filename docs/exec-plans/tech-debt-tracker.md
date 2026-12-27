@@ -16,7 +16,8 @@
 - 識別子: `TD-<数字>` の形。下の「次に使う識別子」の行の値を使い、行を足す同じ変更で、その行の数字を 1 つ進める。
   消した行の識別子は使い回さない。計画や PR に残った識別子が、別の問題を指さないようにするためである。
 - 見つけた日: `YYYY-MM-DD` の形。
-- 場所: 問題のあるファイルのパス。行や関数が決まるなら、それも書く。
+- 場所: 問題のあるファイルのパス。行や関数が決まるなら、それも書く。バッククォートの中にはパスだけを入れ、行や関数は
+  その外に書く（定期の走査が、最初のバッククォートの中をパスとして読むため）。
 - 内容: 何が問題で、なぜ問題か。
 - 見つけた作業: 見つけた作業の計画のファイル名（ディレクトリを付けない）か、PR の番号。計画は、閉じると置き場が
   変わるためである。
@@ -28,5 +29,5 @@
 | 識別子 | 見つけた日 | 場所 | 内容 | 見つけた作業 |
 |---|---|---|---|---|
 | TD-2 | 2026-12-10 | `scripts/harness/drift-scan.sh`、`docs/QUALITY_SCORE.md` の見直しの目安、`config/bundler-audit.yml` の `ignore` | 脆弱性データベースの固定コミット（`Dockerfile` の `ADVISORY_DB_COMMIT`）の見直しも、`ignore` の各項目の見直しの日も、知らせる仕組みが無い（drift-scan は `scripts/harness/stack-adapter.sh` が無いと止まる）。見直しを忘れると、新しい勧告を取り込まないまま `audit` が通り続ける | exec-plan.md の第 2 段 2-1 |
-| TD-3 | 2026-12-10 | `config/application.rb:3` | 使っていない Active Storage・Action Text・Action Mailbox を `require "rails/all"` で読み込んでいる。これらの表が無いので、`dbcheck` では 6 モデル（`.active_record_doctor.rb` の `undefined_table_references` の無視の一覧）を無視している。必要な部品だけを読み込む形に直し、無視を外す | exec-plan.md の第 2 段 2-2 |
+| TD-3 | 2026-12-10 | `config/application.rb` の 3 行目 | 使っていない Active Storage・Action Text・Action Mailbox を `require "rails/all"` で読み込んでいる。これらの表が無いので、`dbcheck` では 6 モデル（`.active_record_doctor.rb` の `undefined_table_references` の無視の一覧）を無視している。必要な部品だけを読み込む形に直し、無視を外す | exec-plan.md の第 2 段 2-2 |
 | TD-4 | 2026-12-27 | `scripts/harness/harness.conf` | rails-docker は固定版から取り込んでおり、部品としての正式登録は保留している。正式タグが付いた後に `part=` と `template_version` を登録し、部品の版と更新元を追えるようにする | 2026-12-27-memo-docker-drift-release.md |
