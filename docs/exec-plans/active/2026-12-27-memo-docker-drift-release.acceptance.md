@@ -1,0 +1,42 @@
+# 受け入れ確認の記録: 2026-12-27-memo-docker-drift-release
+
+## 実行 1
+
+- 日時: 2026-12-27 13:28〜13:30（日本時間）
+- 確かめた者: app-evaluator
+- 元のコミット: 902e7919f12a7f027257f95fa4ab6da34bb99fef
+- 分岐元: 902e7919f12a7f027257f95fa4ab6da34bb99fef
+- 確かめた対象:
+  - `Dockerfile` 027778b0dac5ac2b3bcd2b2cf92bb8a69a5e0deb `M `
+  - `app/controllers/memos_controller.rb` 528ba6f9783ae42d97b5985eed2e0485ec002cbd 変更なし
+  - `app/models/memo.rb` 0d8b34228e7a109aeb385875632be177766ffae7 変更なし
+  - `app/views/memos/_detail.html.erb` 77b34a3478860cadfd0f2b44781deacf217087eb 変更なし
+  - `app/views/memos/_form.html.erb` fc4679ced5fb1f8a3ebd7f69cfde27e72935bd30 変更なし
+  - `app/views/memos/delete_confirmation.html.erb` 357eeb0ba760ff753e403c5c903a912081aaf48d 変更なし
+  - `app/views/memos/edit.html.erb` 224b54797b9b19b36afd922760c412ba4ab071c7 変更なし
+  - `app/views/memos/index.html.erb` 7700080a320adca9189d2a95b9d55596b8d98ecd 変更なし
+  - `app/views/memos/new.html.erb` 09e2937f4c0e6a266bbba332a6255e89596bd83c 変更なし
+  - `app/views/memos/not_found.html.erb` 987ba8351be1b7da8242e7b637aeac1f7c366fce 変更なし
+  - `app/views/memos/show.html.erb` aece0a11876caff6c72de8b58b21900e48de9e9b 変更なし
+  - `bin/app-docker` 081bef0fd3a20aee180f396f4cf9a7ca76a13842 `A `
+  - `bin/app-docker-config.jq` 04fe3d7c257d3171d978d58722c0957053e4c6a8 `A `
+  - `bin/app-entrypoint` 919f5137b425187f36f26045dfea12fdaabfdefd `R `
+  - `bin/verify-database.rb` f43275ff45ddd069df579f808c62cb605118598d `M `
+  - `compose.development.yaml` 293c7ea0fe742133de3af70de01d3e01ccd142f1 `M `
+  - `compose.yaml` 47dade0eb90df7bdad660bc781deaa2a4cff2ec9 `M `
+  - `config/database.yml` b50494ef68c44a3d3e9ef9a6f85d018ada0f60f3 `M `
+  - `config/routes.rb` 5eb44ed38fa5520b7d6ccc63b465484dcff5d576 変更なし
+  - `db/schema.rb` ae769aa0ce4bc1dbd18e188909e0e3b41c9cb48d 変更なし
+- 基準 MEMO-11: 合格
+  - 前提: 確認用の開発環境に、合成メモの ID 1「試験の買い物」、ID 2「試験の空の本文」、ID 3「受け入れ A 編集後」が残り、ID 4「受け入れ B」は削除済みである。
+  - 操作: `bin/app-docker` の `down` の後、`/up` へ接続できないことを見てから `start` を実行した。一覧、ID 1〜4 の詳細、SQL の読み取りを再作成の前の値と照合した。
+  - 観察した結果: `down` と `start` はどちらも終了値 0。残した 3 件の ID、題名、本文、作成日時、更新日時は再作成の前後で一致した。ID 4 は一覧にも SQL にも無く、詳細の URL は HTTP 404 になった。
+  - 証拠: `start` の出力に、DB と Rails の両コンテナの `Created` と `Healthy` が出た。再作成の前後とも SQL は次の 3 行。ID 1「試験の買い物」本文「牛乳\n卵」更新 2026-12-27 04:09:52.708907。ID 2「試験の空の本文」本文は空、更新 2026-12-27 04:09:52.712731。ID 3「受け入れ A 編集後」本文「編集後の一行目\n編集後の二行目」更新 2026-12-27 04:29:19.074155。再作成後の ID 4 の画面は「メモが見つかりません」。スクリーンショットは page-2026-12-27T04-29-35-099Z.png（再作成前の一覧、3 件）、page-2026-12-27T04-30-16-316Z.png（再作成後の一覧、同じ 3 件）、page-2026-12-27T04-30-16-452Z.png（再作成後の ID 3 の詳細）。
+- 基準 MEMO-12: 合格
+  - 前提: 確認用の開発環境が起動済みで、合成メモが 2 件（ID 1、2）入っている。サーバーの HTML の一覧にもこの 2 件がある。
+  - 操作: ブラウザーで「受け入れ A」（本文は 2 行）を作成した。題名を空にして作成し、エラーの後に題名を入れて「受け入れ B」を作成した。A の題名と本文を編集し、続けて題名を空にし本文を変えて編集した。B を削除確認の画面から削除した。各操作の後に SQL を読み取り、編集後と削除後にはサーバーの HTML も取得した。
+  - 観察した結果: 作成、編集、削除の結果は画面、HTML、MySQL で一致した。無効な作成と編集はどちらも HTTP 422 で「タイトルを入力してください。」が表示され、入力した本文は欄に残った。無効な作成では件数が 3 件のまま、無効な編集では A の題名、本文、更新日時が直前と同じだった。
+  - 証拠: SQL の件数は、操作前 2、A 作成後 3、無効な作成後 3、B 作成後 4、編集後 4、無効な編集後 4、B 削除後 3。A の更新日時は作成時 04:28:58.047473、編集後 04:29:19.074155、無効な編集後 04:29:19.074155。編集後の詳細の HTML に `<h1 class="memo-title">受け入れ A 編集後</h1>` と 2 行の本文があり、一覧の HTML に ID 4、3、2、1 の順で題名が並んだ。削除後の一覧の HTML に B は無く、B の URL は HTTP 404。スクリーンショットは page-2026-12-27T04-28-58-668Z.png（A の詳細、本文 2 行）、page-2026-12-27T04-29-06-186Z.png（作成の入力エラー）、page-2026-12-27T04-29-27-268Z.png（編集の入力エラー）、page-2026-12-27T04-29-29-176Z.png（B の削除確認）、page-2026-12-27T04-29-35-099Z.png（削除後の一覧）。
+- 基準外の所見: 確認の途中の 13:29:01 に、作業のブランチへ 038b4b0d27de9c109443a4f389325d1306955f45 がコミットされた。元のコミットと状態の欄は開始時に取った値（状態は、パスを絞らない `git status --short` の出力による）で、ハッシュはコミット後の 13:30 に取った値である。このハッシュは全 20 件で、038b4b0 の内容、および動いている環境の元になった写しの内容と一致した。画面の不具合は見つからなかった。ブラウザーのコンソールのエラーは、無効な入力への HTTP 422 の 2 件だけだった。
+- 未確認の範囲: Figma と固定見本との照合（依頼の対象外）。動いているイメージの中身が写しと同じかどうか（依頼元の説明による。写しのファイルだけを照合した）。何も入っていない環境からの開始（合成メモ 2 件が入った状態から始めた）。
+- 全体: 合格

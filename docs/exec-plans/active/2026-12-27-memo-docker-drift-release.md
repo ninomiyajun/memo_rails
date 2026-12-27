@@ -48,7 +48,7 @@
 
 - 前提: この計画の手順 2 では、まず合成データで移行を検証する。合格後、監督が新旧の名前、所有パス、状態と編集停止を確認してから切り替える。
 - 操作: 空の新 DB に対し `prime`、`copy`、`verify` を実行する。新環境を起動して再作成し、再度 `verify` する。合成試験では最初から最後までの入力、途中失敗時のロールバック、確定応答を失った場合の再照合も実行する。
-- 期待する結果: 件数、ID、題名、本文、作成・更新日時と次回採番値が一致し、再作成後も `match=yes` かつ `/up` が HTTP 200。実メモを記録せず、終了値と照合結果を残す。監督が利用者の一覧・詳細の確認後に編集を解禁する。
+- 期待する結果: 件数、ID、題名、本文、作成・更新日時と次回採番値が一致し、再作成後も `match=yes` かつ `/up` が HTTP 200。実メモを記録せず、終了値と照合結果を残す。監督が機械の照合の合格を確かめて編集を解禁し、同時に利用者へ知らせる。
 - 確かめ方: 自動テスト
 
 ### V4 定期点検の導入と取り外し
@@ -72,25 +72,27 @@
 
 | 項目 | 状態 | 根拠 |
 |---|---|---|
-| V1 | 未 | |
+| V1 | 済 | 2026-12-27、本計画の進捗に記した描画との照合、文書の検査、必須ファイル 8 件の欠落検出が合格（`@902e791` に未コミットの変更を含む）。 |
 | V2 | 未 | |
-| MEMO-11 | 未 | |
-| MEMO-12 | 未 | |
+| MEMO-11 | 済 | 2026-12-27、[2026-12-27-memo-docker-drift-release.acceptance.md](2026-12-27-memo-docker-drift-release.acceptance.md) の実行 1 で合格（確認開始時の未コミットの変更を含み、対象ファイルは `@038b4b0` と一致）。 |
+| MEMO-12 | 済 | 2026-12-27、[2026-12-27-memo-docker-drift-release.acceptance.md](2026-12-27-memo-docker-drift-release.acceptance.md) の実行 1 で合格（確認開始時の未コミットの変更を含み、対象ファイルは `@038b4b0` と一致）。 |
 | V3 | 未 | |
 | V4 | 未 | |
 | 手順 1 | 未 | |
 | 手順 2 | 未 | |
 | 手順 3 | 未 | |
 
-- 2026-12-27、手順 1 の途中で区切った。作業担当は描画先 8 件の照合、旧 3 ファイルの削除、文書検査、Shell・Ruby・jq の構文確認を終えた。文書検査の試験は 187 件が期待どおりで、適用外は 2 件。検査用の複製で各必須ファイルの欠落を 8 件とも検出し、復元後は終了 0。ホストの Ruby は 2.6.10 を使った。残りは画面の受け入れ確認と旧版への復旧確認。
+- 2026-12-27、手順 1 の途中で区切った。作業担当は描画先 8 件の照合、旧 3 ファイルの削除、文書検査、Shell・Ruby・jq の構文確認を終えた。文書検査の試験は 187 件が期待どおりで、適用外は 2 件。検査用の複製で各必須ファイルの欠落を 8 件とも検出し、復元後は終了 0。ホストの Ruby は 2.6.10 を使った。
 - 2026-12-27、取りまとめ役が使い捨ての試験環境と確認用の開発環境で実測した。構成の照合（DB 起動引数を外すと拒否）、同じ保存領域での `log_bin` の 1 から 0 への切り替え、`ci` の全 6 段、`schemacheck`、`freshness`、`dockercheck`、UID/GID 1000 での書き込み、試験前後の開発データの一致が合格した。
+- 2026-12-27、画面の受け入れ確認は MEMO-11 と MEMO-12 ともに合格した。確認用の開発環境でサーバーの PID ファイルが作成され、`/up` が HTTP 200 を返すことを確かめた。実装レビューは 2 回目で必須の指摘が 0 件になった。手順 1 の残りは、監督による旧環境の復旧とマージである。
 
-手順 1 の未コミットの変更（`902e791` からの差分）は、次のとおり。
+手順 1 の変更（`902e791` からの差分）と確認の記録は、次のとおり。
 
 - Docker の共通化。新入口の `bin/app-docker`、構成照合の `bin/app-docker-config.jq`、コンテナ起動時の `bin/app-entrypoint` を追加した。`Dockerfile` を共通部品のイメージ定義に置き換え、`compose.yaml` でバイナリログを無効にし、`compose.development.yaml` で開発のローカル公開と健全性確認を定めた。`.dockerignore` を共通部品に合わせ、旧状態を引き続き除外した。旧入口の `bin/memo-docker` と `bin/memo-entrypoint`、専用試験の `test/bin/memo-docker.test.sh` を削除した。
 - DB の接続と検査。`config/database.yml` と `bin/verify-database.rb` が読む接続用の環境変数を `APP_` 系に変更した。`config/ci.rb` のスキーマ検査と `test/integration/database_environment_test.rb` を新しい試験用 DB 名に合わせた。`.active_record_doctor.rb` の案内を新入口に変更し、`scripts/harness/harness.conf` の必須ファイルに描画先 8 件を追加した。
 - 運用文書。`README.md` と `AGENTS.md` を現行の試験・片付けの入口に合わせた。`ARCHITECTURE.md` に環境分離と構成照合を、`docs/QUALITY_SCORE.md` に開発データの保全と検査の観測点を反映した。`docs/harness-log.md` に新入口への変更の由来を追記した。`.claude/skills/run-memo-app/SKILL.md` は起動・再利用・復旧を、`.claude/skills/memo-checks/SKILL.md` は検査・複製・片付けを現行の手順に合わせた。
 - 判断と引き継ぎ。`docs/adr/0004-adopt-rails-docker.md` を追加して採用の判断を記録し、`docs/adr/README.md` の目録に載せた。本計画 `docs/exec-plans/active/2026-12-27-memo-docker-drift-release.md` を追加し、`docs/exec-plans/tech-debt-tracker.md` に部品の正式登録を引き継いだ。
+- [2026-12-27-memo-docker-drift-release.acceptance.md](2026-12-27-memo-docker-drift-release.acceptance.md) に、画面の受け入れ確認で MEMO-11 と MEMO-12 が合格したときの操作と証拠を記録した。
 
 ## 発見
 
