@@ -84,14 +84,13 @@
 | 文書（必須のファイル、CLAUDE.md、地図、リンク、目録、行数、ARCHITECTURE.md に書いたパス、計画の必須の節、受け入れ確認の記録、製品の仕様の目録と状態、古い計画、検査の由来の記録、写しの中身） | `bash scripts/harness/check-docs.sh` |
 | 文書の検査の試験（`check-docs.sh` の検査と設定、追加の検査の口の試験） | `bash scripts/harness/check-docs.test.sh` |
 | 早期通知と定期の走査の試験 | `bash scripts/harness/notify.test.sh` と `bash scripts/harness/drift-scan.test.sh` |
+| 定期の走査（`DRIFT_SCAN_RAILS_PROJECT` に末尾が `-drift-neg-test` の専用の試験名、`DRIFT_SCAN_RAILS_STATE_DIR` に作業ツリー外の既存ディレクトリの絶対パスを設定してエクスポートし、`bash bin/app-docker test "$DRIFT_SCAN_RAILS_PROJECT" "$DRIFT_SCAN_RAILS_STATE_DIR" init` で初期化してから実行） | `bash scripts/harness/drift-scan.sh --out <新しい出力先>` |
+| 写しの試験（Rails の定期点検の段と報告用の秘密検査を代役で確認） | `bash scripts/harness/stack-adapter.test.sh` |
 
-イメージ内で動く検査は、コードを変えたら実行する前に `build` をし直す。実行の手順と、検査が失敗することを
-確かめる手順（意図した違反の入れ方）、使い捨てプロジェクトの片付けは、文書の地図の `.claude/skills/memo-checks/SKILL.md` にある
-（検査の一覧はこの表が正本で、手順書には同じ表を書かない）。
+イメージ内で動く検査は、コードを変えたら実行する前に `build` をし直す。実行の手順と、検査が失敗することを確かめる手順（意図した違反の入れ方）、使い捨てプロジェクトの片付けは、文書の地図の `.claude/skills/memo-checks/SKILL.md` にある（検査の一覧はこの表が正本で、手順書には同じ表を書かない）。
 
 リンクの検査が見るのは、インラインのリンクと画像（角括弧の文字の直後に、丸括弧で囲んだ先を続ける形）で、先に空白も
-`)` も含まないものだけである。参照形式のリンク、山括弧で囲んだ先、タイトル付きの先、自動リンク、HTML の a 要素は検査しないので、
-文書の中のリンクはインラインの形で書く。
+`)` も含まないものだけである。参照形式のリンク、山括弧で囲んだ先、タイトル付きの先、自動リンク、HTML の a 要素は検査しないので、文書の中のリンクはインラインの形で書く。
 
 ## 文書の地図
 
@@ -113,6 +112,7 @@
 | 検査の由来の記録 | `docs/harness-log.md` | 指摘を検査にするとき、検査の理由を知りたいとき |
 | 品質目標 | `docs/QUALITY_SCORE.md` | 設計の品質を判断するとき |
 | 検査 | `scripts/harness/` | 検査を足すか変えるとき（本体は写しなので手で変えない。専用の検査は同じ置き場の checks.d に置く） |
+| 検査（定期の走査） | `.github/workflows/drift-scan.yml` | 定期の走査（`scripts/harness/drift-scan.sh`）を変えるとき。段の読み取りは `scripts/harness/stack-adapter.sh` |
 
 ## 落とし穴
 
