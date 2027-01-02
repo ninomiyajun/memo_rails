@@ -69,7 +69,7 @@
 5. `## 進捗`: 先頭に状態の表を置き、その下に、終えたことと日時の出来事の行を書く。状態の表の必須の仕様は、次の区画のとおりである。
 
 <!-- plan-status-spec:begin -->
-<!-- harness-copy: region=plan-status-spec source=home/agents/skills/project-harness-init/assets/plans.md version=rules-2026.12.07-1 sha256=5faf478393da30fa39bb4b06ae184d92dead2240517f6b8fb96307169010bd4c -->
+<!-- harness-copy: region=plan-status-spec source=home/agents/skills/project-harness-init/assets/plans.md version=rules-2027.01.02-1 sha256=5faf478393da30fa39bb4b06ae184d92dead2240517f6b8fb96307169010bd4c -->
 - 進捗の節の先頭に、小見出し `### 状態の表` と、列が「項目」「状態」「根拠」の表を置く。
 - 項目: 検証の節のすべての基準と、手順の節の番号つきの手順のすべてを 1 行ずつ置く。基準は、`### <識別子>` の
   見出しか、1 列目の見出しが「番号」か「識別子」の表の 1 列目で示す。手順は `手順 <番号>` と書く。
@@ -132,7 +132,7 @@ API に換算した費用の上限を計画に書き、途中で見張る作業�
 費用を数える道具は利用者単位の `~/.claude/scripts/session-cost.py` で、仕様は次の区画のとおりである。
 
 <!-- plan-cost-spec:begin -->
-<!-- harness-copy: region=plan-cost-spec source=home/agents/skills/project-harness-init/assets/plans.md version=rules-2026.12.07-1 sha256=1958f797dd3c3c3e20b9d13253a73811fea15d4133d3aa14604d16a3f2a6ec2f -->
+<!-- harness-copy: region=plan-cost-spec source=home/agents/skills/project-harness-init/assets/plans.md version=rules-2027.01.02-1 sha256=5fd08de838652262ceb160fd184d762923592efae60c17fc29dcf265e7963006 -->
 - 費用の上限を見張る計画は、費用の節（どの節の中でもよい）に、列が「項目」「会話」「数え始め」「計画の上限」の表（列の順は
   問わない）と、同じ `## ` の節の中に 1 行の `台帳: <台帳のパス>` を置く。台帳のパスは `~/` で始めるか、計画のファイルの
   ディレクトリを基準にした相対のパスで書く（`~` で始まらない相対のパスは、計画のファイルのディレクトリを基準に解決する）。
@@ -144,7 +144,7 @@ API に換算した費用の上限を計画に書き、途中で見張る作業�
     終わりにする（終わりの時刻ちょうどの記録は含まない）。時刻の後ろに注記を書いてよい。
   - 計画の上限: セルの先頭の「<数> ドル」。
   - 項目: 表示の名前は、セルの先頭から最初の「（」か「。」の前まで。
-- 会話の行は、その会話の本体と、`subagents/` の下のすべての担当（レビュー、明確さレビュー、作業担当）の記録を数える。
+- 会話の行は、その会話の本体と、`subagents/` の下のすべての担当（レビュー、作業担当）の記録を数える。
   その項目を終えたら、数え始めのセルに「終わり <時刻>」を書き足す。
 - 台帳は費用の道具だけが書く（`session-cost.py count --session <会話> --since <数え始め> [--until <終わり>] --append <台帳> <項目>`）。
   台帳の行を手で書いたり、直したりしない。照合の道具は、会話の識別子・数え始め・終わりが表の行と同じ台帳の行のうち、

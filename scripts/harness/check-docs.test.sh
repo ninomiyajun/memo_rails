@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # harness-copy: source=home/agents/skills/project-harness-init/assets/harness/check-docs.test.sh
-# harness-copy: version=rules-2026.12.07-1
+# harness-copy: version=rules-2027.01.02-1
 # harness-copy: sha256=962b590ef8e410cb01b72611737b9538ac814458218f169960dd43f6997de9d0
 # harness-copy: この 4 行と本体は手で変えない。正本を直して project-harness-init の「導入済みのプロジェクトの更新」で置き換える
 # check-docs.sh の試験（検査 8〜14、設定のファイル、追加の検査の口）。ハーネスの検査の本体の写しで、どのプロジェクトでも
