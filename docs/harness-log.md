@@ -40,3 +40,4 @@
 | `bin/memo-docker test <試験プロジェクト名> <状態ディレクトリの絶対パス> schemacheck`（試験用 DB を作り直し、マイグレーションの全件と `db:migrate:redo` の結果を `db/schema.rb` と突き合わせる自作の検査。食い違い・戻せないマイグレーションがあると非ゼロ。設計は `docs/adr/0003-lock-schema-advisory-db-route.md`） | exec-plan.md の手順 20（利用者の 2026-12-07 と 2026-12-10 の依頼）。レビューの指摘ではなく利用者の依頼に由来し、2 件の目安に満たないが利用者が選んだ | `AGENTS.md` の検査のコマンドの表に足した「スキーマの整合」の行（置き換えた記述は無い。足す前は、この検査の行が無かった） | memo-app-environment | |
 | `bash bin/app-docker … validate`（Compose 全体の照合） | `2026-12-27-memo-docker-drift-release.md` の手順 1（利用者が決めた共通化） | `AGENTS.md` の「破壊的な Docker 操作」と検査の表にあった旧構成照合試験の行 | #2 | |
 | 検査の本体の写し（規約の版 rules-2026.12.27-99） | 規約の版の更新（rules-2026.12.07-1 → rules-2026.12.27-99） | なし | #3 | #4。動作を確かめるための一時的な導入で、手元と GitHub Actions で確かめ終えたため外した |
+| 検査の本体の写し（規約の版 rules-2027.01.02-1） | 規約の版の更新（rules-2026.12.07-1 → rules-2027.01.02-1） | なし | #7 | |

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # harness-copy: source=home/agents/skills/project-harness-init/assets/harness/drift-scan.sh
-# harness-copy: version=rules-2026.12.07-1
-# harness-copy: sha256=18d41ec4cd6f5d3c63f5bc87a48496df15f2f0b1f0df14cc5aeef007c2c8e9e6
+# harness-copy: version=rules-2027.01.02-1
+# harness-copy: sha256=9fc9488c717f9726adbcabeaa14f5cdafdee3405eb42006082727ddc31fbd1d8
 # harness-copy: この 4 行と本体は手で変えない。正本を直して project-harness-init の「導入済みのプロジェクトの更新」で置き換える
 # 定期の走査（drift-scan）。文書とコードのずれの材料を集めて、報告 report.md を 1 つだけ書く。ハーネスの検査の本体の写しで、
 # どのプロジェクトでも同じ中身を置く。技術ごとの違い（検査の段の読み取りと実行）は、部品が置く scripts/harness/stack-adapter.sh
-# （働き harness-stack）に任せ、報告を公開する前の秘匿値の確かめは、部品が置く scripts/harness/check-secrets.sh（働き
-# secrets-check）に任せる。どちらも無ければ終了コード 2 で止まる。
+# （働き harness-stack）に任せ、報告を公開する前の秘匿値の確かめは、部品が置く scripts/harness/check-secrets.sh
+# に任せる。必要な写しが無ければ終了コード 2 で止まる。
 #   手元: bash scripts/harness/drift-scan.sh --out <置き場>（相対のパスは、リポジトリの根から数える）
 #   CI:   .github/workflows/drift-scan.yml（予定実行。報告を成果物に残す）
 # 既定のブランチは、同じ置き場の harness.conf の default_branch（check-docs.sh --print conf default_branch で読む。無ければ main）。
@@ -94,6 +94,7 @@ done
 
 # --- 試験の差し替え
 TEST_OVERRIDE="なし"
+unset DRIFT_SCAN_STACK_PREPARED
 if [ -n "${DRIFT_SCAN_TEST_TODAY+set}" ] || [ -n "${DRIFT_SCAN_TEST_STAGES+set}" ]; then
   TEST_OVERRIDE="あり"
   if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
@@ -113,7 +114,8 @@ case "$OUT" in
 esac
 if [ -e "$OUT" ] || [ -L "$OUT" ]; then
   [ -d "$OUT" ] && [ ! -L "$OUT" ] || die "--out の置き場がディレクトリではありません"
-  [ -z "$(ls -A "$OUT")" ] || die "--out の置き場が空ではありません（空のディレクトリか、無い置き場を指定してください）"
+  entries="$(ls -A "$OUT")" || die "--out の置き場の一覧を取得できませんでした"
+  [ -z "$entries" ] || die "--out の置き場が空ではありません（空のディレクトリか、無い置き場を指定してください）"
 fi
 
 TMP="$(mktemp -d)"
@@ -174,6 +176,10 @@ CHECK7_RE="$(bash "$HERE/check-docs.sh" --print arch-path-re 2>/dev/null)" && [ 
 rc=0
 bash "$ADAPTER" stages </dev/null >"$TMP/scripts.tsv" 2>/dev/null || rc=$?
 [ "$rc" = 0 ] || die "段の読み取りの部品（$ADAPTER stages）が段を読めません（終了コード ${rc}。決まりは部品の文書）"
+prepare_requested="$(awk -F '\t' '
+  $1 == "PREPARE" { count++; if (NF != 2 || $2 != "prepare") bad = 1 }
+  END { if (bad || count > 1) exit 1; print count + 0 }
+' "$TMP/scripts.tsv")" || die '段の読み取りの部品が出した PREPARE 行が不正です'
 awk -F'\t' '$1 == "SCRIPT" { print $2 }' "$TMP/scripts.tsv" >"$TMP/script-names"
 awk -F'\t' '$1 == "STAGE" { print $2 }' "$TMP/scripts.tsv" >"$TMP/stages"
 [ -s "$TMP/stages" ] || die "段の読み取りの部品が、段を 1 つも出しません"
@@ -318,11 +324,20 @@ classify_paths() {
 STAGE_OVERRIDES=()
 if [ -n "${DRIFT_SCAN_TEST_STAGES+set}" ]; then
   read -r -a STAGE_OVERRIDES <<<"$DRIFT_SCAN_TEST_STAGES" || true
+elif [ "$prepare_requested" -eq 1 ]; then
+  rc=0
+  (
+    if [ "$ORIG_LC_ALL_SET" = "set" ]; then export LC_ALL="$ORIG_LC_ALL"; else unset LC_ALL; fi
+    unset HARNESS_TODAY
+    bash "$ADAPTER" prepare
+  ) </dev/null >/dev/null || rc=$?
+  [ "$rc" -eq 0 ] || die "点検の準備に失敗したため、どの段も実行していません（終了コード ${rc}）"
 fi
 run_stage() {
   (
     if [ "$ORIG_LC_ALL_SET" = "set" ]; then export LC_ALL="$ORIG_LC_ALL"; else unset LC_ALL; fi
     unset HARNESS_TODAY
+    if [ "$prepare_requested" -eq 1 ]; then export DRIFT_SCAN_STACK_PREPARED=1; fi
     bash "$ADAPTER" run-stage "$1"
   ) </dev/null >/dev/null 2>&1
 }
@@ -735,33 +750,52 @@ EOF
 # --- 公開してよいかの検査
 publish_fail=""
 add_fail() { publish_fail="${publish_fail}  - $1"$'\n'; }
-others="$(ls -A "$TMP/out" | grep -vx 'report.md' || true)"
-[ -z "$others" ] || add_fail "置き場に report.md 以外のファイルがある"
+discard_unchecked_report() {
+  if rm -f -- "$REPORT"; then
+    die "$1。報告を確かめられないので、報告を消しました"
+  fi
+  die "$1。報告を削除できませんでした"
+}
+check_publish_result() {
+  local status="$1" found="$2" clear="$3" rule="$4" check_name="$5"
+  case "$status" in
+    "$found") add_fail "$rule" ;;
+    "$clear") ;;
+    *) discard_unchecked_report "${check_name}が動きませんでした（終了コード ${status}）" ;;
+  esac
+}
+check_publish_grep() {
+  local rule="$1" status=0
+  shift
+  grep "$@" >/dev/null || status=$?
+  check_publish_result "$status" 0 1 "$rule" "grep による公開前の検査"
+}
+
+entries="$(ls -A "$TMP/out")" || discard_unchecked_report "報告の置き場の一覧を取得できませんでした"
+check_publish_grep "置き場に report.md 以外のファイルがある" -vxF 'report.md' <<<"$entries"
 [ -f "$REPORT" ] && [ ! -L "$REPORT" ] || add_fail "report.md が普通のファイルではない"
-grep -Eq '(^|[^A-Za-z0-9._-])/(home|Users|tmp|private|var|opt|runner)/' "$REPORT" && add_fail "絶対パスの形"
+check_publish_grep "絶対パスの形" -Eq '(^|[^A-Za-z0-9._-])/(home|Users|tmp|private|var|opt|runner)/' "$REPORT"
 for v in "${GITHUB_WORKSPACE:-}" "${RUNNER_TEMP:-}"; do
-  if [ -n "$v" ] && grep -qF -- "$v" "$REPORT"; then add_fail "CI の作業ディレクトリか一時ディレクトリのパス"; fi
+  if [ -n "$v" ]; then
+    check_publish_grep "CI の作業ディレクトリか一時ディレクトリのパス" -qF -- "$v" "$REPORT"
+  fi
 done
-grep -Eq '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}' "$REPORT" && add_fail "メールアドレスの形"
+check_publish_grep "メールアドレスの形" -Eq '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}' "$REPORT"
 # 表の各セル（行の識別子は、項目の番号と「領域:」「層:」を除いた対象）が / か ~ で始まらないこと
-if awk -F'|' '/^\|/ {
+# awk の異常終了と区別するため、該当ありは 10 を返す。
+awk_rc=0
+awk -F'|' '/^\|/ {
     for (i = 2; i < NF; i++) {
       v = $i; gsub(/^[ \t]+|[ \t]+$/, "", v); gsub(/`/, "", v); sub(/^[0-9]\/(領域:|層:)?/, "", v)
       if (v ~ /^(\/|~)/) bad = 1
     }
-  } END { exit bad ? 0 : 1 }' "$REPORT"; then
-  add_fail "表の値が / か ~ で始まる"
-fi
+  } END { exit bad ? 10 : 0 }' "$REPORT" || awk_rc=$?
+check_publish_result "$awk_rc" 10 0 "表の値が / か ~ で始まる" "awk による公開前の検査"
 # 秘匿値の確かめは、部品の秘匿値の検査に報告のファイルだけを渡す（0 = 無し、1 = 有り、ほかは道具が動かなかった）。
 # 道具が動かなかったときは、確かめていない報告を公開しないよう、報告を消して終了コード 2 で止める
 sl_rc=0
 bash "$SECRETS" --file "$REPORT" </dev/null >/dev/null 2>&1 || sl_rc=$?
-case "$sl_rc" in
-  0) ;;
-  1) add_fail "秘匿値の検査の規則に当たる値" ;;
-  *) rm -f -- "$REPORT"
-     die "秘匿値の検査が動きませんでした（終了コード ${sl_rc}）。報告を確かめられないので、報告を消しました" ;;
-esac
+check_publish_result "$sl_rc" 1 0 "秘匿値の検査の規則に当たる値" "秘匿値の検査"
 if [ -n "$publish_fail" ]; then
   rm -f -- "$REPORT"
   printf 'drift-scan: 報告が公開してよいかの検査に通らないので、報告を消しました。当たった形:\n%s' "$publish_fail" >&2
@@ -771,9 +805,12 @@ fi
 # 検査を通った報告を --out へ移す。走査の間に置き場へ何かが置かれていたら、混ぜずに止める
 if [ -e "$OUT" ] || [ -L "$OUT" ]; then
   [ -d "$OUT" ] && [ ! -L "$OUT" ] || die "--out の置き場がディレクトリではなくなりました"
-  [ -z "$(ls -A "$OUT")" ] || die "走査の間に、--out の置き場が空ではなくなりました"
+  entries="$(ls -A "$OUT")" || discard_unchecked_report "--out の置き場の一覧を取得できませんでした"
+  [ -z "$entries" ] || die "走査の間に、--out の置き場が空ではなくなりました"
 fi
 mkdir -p -- "$OUT"
 mv -- "$REPORT" "$OUT/report.md"
-[ "$(ls -A "$OUT")" = "report.md" ] || die "--out の置き場に report.md 以外のファイルがあります"
+REPORT="$OUT/report.md"
+entries="$(ls -A "$OUT")" || discard_unchecked_report "--out の置き場の一覧を取得できませんでした"
+[ "$entries" = "report.md" ] || die "--out の置き場に report.md 以外のファイルがあります"
 echo "drift-scan: 報告を書きました（要対応 $ATTN 件）"
